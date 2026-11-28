@@ -1,0 +1,136 @@
+import db from '../../../config/db.js';
+
+export const getGroupChats = async (viewerId, limit, offset) => {
+    const result = await db.query(
+        `SELECT id, name_group, describe_group, tags_group, style_group,
+                is_private, image_url, create_time_group, create_user, personagens
+         FROM personia2.grupo_chat
+         WHERE is_private = FALSE
+            OR COALESCE(create_user = $1, FALSE)
+         ORDER BY create_time_group DESC NULLS LAST, id DESC
+         LIMIT $2 OFFSET $3`,
+        [viewerId, limit, offset]
+    );
+
+    return result.rows;
+}
+
+// Read the group record used by both the group header and authorization checks.
+export const getGroupChatById = async (id) => {
+    const result = await db.query(
+        `SELECT id, name_group, describe_group, tags_group, style_group,
+                is_private, image_url, create_time_group, create_user, personagens
+         FROM personia2.grupo_chat
+         WHERE id = $1`,
+        [id]
+    );
+
+    return result.rows[0] ?? null;
+};
+
+// List groups created by a profile, hiding private groups from other viewers.
+export const getCreatedGroupChatsByUser = async (userId, viewerId) => {
+    const result = await db.query(
+        `SELECT id, name_group, describe_group, is_private, image_url,
+                create_time_group, create_user, personagens
+         FROM personia2.grupo_chat
+         WHERE create_user = $1
+           AND (COALESCE($1 = $2, FALSE) OR is_private = FALSE)
+         ORDER BY create_time_group DESC NULLS LAST, id DESC
+         LIMIT 50`,
+        [userId, viewerId]
+    );
+
+    return result.rows;
+};
+
+// List distinct groups where the user has sent a message, newest conversation first.
+export const getRecentGroupChatsByUser = async (userId, viewerId) => {
+    const result = await db.query(
+        `SELECT g.id, g.name_group, g.describe_group, g.is_private, g.image_url,
+                g.create_time_group, g.create_user, g.personagens,
+                MAX(m.criado_em) AS last_conversation_at
+         FROM personia2.grupo_chat_mensagens m
+         JOIN personia2.grupo_chat g ON g.id = m.grupo_id
+         WHERE m.usuario_id = $1
+           AND m.role = 'user'
+           AND (
+             COALESCE($1 = $2, FALSE)
+             OR (
+               g.is_private = FALSE
+               AND NOT COALESCE(
+                 (SELECT hide_recent_character
+                  FROM personia2.usuarios
+                  WHERE id = $1),
+                 FALSE
+               )
+             )
+           )
+         GROUP BY g.id
+         ORDER BY MAX(m.criado_em) DESC, g.id DESC
+         LIMIT 50`,
+        [userId, viewerId]
+    );
+
+    return result.rows;
+};
+
+// Return the latest messages in chronological order for the group conversation.
+export const getGroupChatMessages = async (groupId, limit = 100) => {
+    const result = await db.query(
+        `SELECT id, role, sender_name, content, criado_em
+         FROM personia2.grupo_chat_mensagens
+         WHERE grupo_id = $1
+         ORDER BY criado_em DESC, id DESC
+         LIMIT $2`,
+        [groupId, limit]
+    );
+
+    return result.rows.reverse();
+};
+
+// Persist either a user message or a named character response for one group.
+export const createGroupChatMessage = async (groupId, userId, role, content, senderName = null) => {
+    const result = await db.query(
+        `INSERT INTO personia2.grupo_chat_mensagens
+            (grupo_id, usuario_id, role, sender_name, content)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING id, role, sender_name, content, criado_em`,
+        [groupId, userId, role, senderName, content]
+    );
+
+    return result.rows[0];
+};
+
+// Insert group metadata and its configured character list as JSONB.
+export const createGroupChat = async (group) => {
+    const {
+        name_group,
+        describe_group,
+        tags_group,
+        style_group,
+        is_private,
+        image_url,
+        create_user,
+        personagens,
+    } = group;
+
+    const result = await db.query(
+        `INSERT INTO personia2.grupo_chat
+            (name_group, describe_group, tags_group, style_group, is_private, image_url, create_user, personagens)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
+         RETURNING id, name_group`,
+        [
+            name_group,
+            describe_group,
+            tags_group,
+            style_group,
+            is_private,
+            image_url,
+            create_user,
+            JSON.stringify(personagens),
+        ]
+    );
+
+    return result.rows[0];
+};

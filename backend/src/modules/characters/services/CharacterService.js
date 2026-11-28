@@ -11,7 +11,7 @@ const CACHE_TTL = {
 
 export const getCharactersByUser = async (usuarioId, requesterUsuarioId = null) => {
   const isOwner = requesterUsuarioId && Number(requesterUsuarioId) === Number(usuarioId);
-  const cacheKey = `character:user:${usuarioId}:${isOwner ? 'owner' : 'public'}`;
+  const cacheKey = `character:user:v2:${usuarioId}:${isOwner ? 'owner' : 'public'}`;
   return await cacheService.cacheWithFallback(
     cacheKey,
     () => personRepository.getCharactersByUsuarioId(usuarioId, requesterUsuarioId),
@@ -62,12 +62,15 @@ export const updateCharacterService = async (id, personData) => {
 
   if (updatedCharacter) {
     const charCacheKey = `character:id:${id}`;
-    const userCacheKey = `character:user:${updatedCharacter.usuario_id}`;
+    const userCacheKeys = [
+      `character:user:v2:${updatedCharacter.usuario_id}:owner`,
+      `character:user:v2:${updatedCharacter.usuario_id}:public`
+    ];
 
     try {
       await Promise.all([
         cacheService.cacheDel(charCacheKey),
-        cacheService.cacheDel(userCacheKey)
+        ...userCacheKeys.map((cacheKey) => cacheService.cacheDel(cacheKey))
       ]);
 
       console.log(`[Redis] Cache invalidado instantaneamente para a lista do usuário e o bot ID: ${id}`);
@@ -113,7 +116,10 @@ export const createCharacterService = async (data) => {
   await cacheService.cacheDel('character:explore:1:50');
 
   if (data.usuario_id) {
-    await cacheService.cacheDel(`character:user:${data.usuario_id}`);
+    await Promise.all([
+      cacheService.cacheDel(`character:user:v2:${data.usuario_id}:owner`),
+      cacheService.cacheDel(`character:user:v2:${data.usuario_id}:public`)
+    ]);
   }
 
   return personajeCriado;
@@ -217,8 +223,8 @@ export const VisibilityService = async (publicId, isPublic) => {
     const charCacheKey = `character:public_id:${publicId}`;
     const cacheKeysToDelete = [
       charCacheKey,
-      `character:user:${updatedCharacter.usuario_id}:owner`,
-      `character:user:${updatedCharacter.usuario_id}:public`
+      `character:user:v2:${updatedCharacter.usuario_id}:owner`,
+      `character:user:v2:${updatedCharacter.usuario_id}:public`
     ];
 
     if (updatedCharacter.usuario_id != null) {

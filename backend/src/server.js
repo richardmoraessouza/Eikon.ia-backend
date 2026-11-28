@@ -6,6 +6,8 @@ import helmet from "helmet";
 import csrf from "csurf";
 import session from "express-session";
 import { RedisStore } from "connect-redis";
+// Group conversations have dedicated endpoints and storage, separate from solo character chats.
+import groupChatRouter from "./modules/group_chat/routes/group_chatRouter.js";
 import userRouter from "./modules/users/routes/userRouter.js";
 import characterRouter from "./modules/characters/routes/characterRouter.js";
 import authRouter from "./modules/auth/routes/authRouter.js";
@@ -177,6 +179,8 @@ app.use("/chat", chatRouter);
 app.use("/discovery", discoveryRouter);
 app.use('/ratings', ratingsRouter);
 app.use('/missions', missionsRouter);
+// Mount the authenticated group-chat API independently from the solo /chat endpoints.
+app.use("/group-chat", groupChatRouter);
 // missions routes removed
 
 // ==========================================

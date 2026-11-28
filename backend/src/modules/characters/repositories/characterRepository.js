@@ -9,7 +9,8 @@ import { handleAutoClassification } from '../../ratings/services/ratingsService.
 export const getCharactersByUsuarioId = async (usuarioId, requesterUsuarioId = null) => {
   const isOwner = requesterUsuarioId && Number(requesterUsuarioId) === Number(usuarioId);
   const query = `
-    SELECT p.public_id, p.nome, p.fotoia, p.bio, p.tipo_personagem, p.usuario_id, p.descricao, p.is_public,
+    SELECT p.public_id, p.nome, p.fotoia, p.bio, p.tipo_personagem, p.usuario_id, p.descricao, p.personalidade,
+           p.historia, p.regras, p.is_public,
            p.tags_slugs AS tags
     FROM personia2.personagens p
     WHERE p.usuario_id = $1

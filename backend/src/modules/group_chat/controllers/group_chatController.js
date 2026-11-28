@@ -1,0 +1,117 @@
+import * as groupChatServices from '../services/group_chatServices.js';
+
+export const getGroups = async (req, res) => {
+    const limit = Number(req.query.limit ?? 10);
+    const offset = Number(req.query.offset ?? 0);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 10
+        || !Number.isInteger(offset) || offset < 0) {
+        return res.status(400).json({ message: 'Invalid group pagination parameters' });
+    }
+
+    try {
+        const groups = await groupChatServices.getGroupChatsService(
+            req.user?.id ?? null,
+            limit,
+            offset
+        );
+        return res.status(200).json(groups);
+    } catch (error) {
+        console.error('Erro ao carregar grupos:', error);
+        return res.status(500).json({ message: 'Error retrieving groups' });
+    }
+};
+
+const getProfileGroupList = async (req, res, service) => {
+    try {
+        const groups = await service(req.params.userId, req.user?.id ?? null);
+        return res.status(200).json(groups);
+    } catch (error) {
+        console.error('Erro ao carregar grupos do perfil:', error);
+        if (error.status) {
+            return res.status(error.status).json({ message: error.message });
+        }
+        return res.status(500).json({ message: 'Error retrieving profile groups' });
+    }
+};
+
+// Return groups created by a profile, excluding private groups for other viewers.
+export const getCreatedGroupChatsByUser = (req, res) => (
+    getProfileGroupList(req, res, groupChatServices.getCreatedGroupChatsByUserService)
+);
+
+// Return a profile's recent group conversations when privacy settings allow it.
+export const getRecentGroupChatsByUser = (req, res) => (
+    getProfileGroupList(req, res, groupChatServices.getRecentGroupChatsByUserService)
+);
+
+// Return group metadata after the router has authenticated the requester.
+export const getGroupChat = async (req, res) => {
+    try {
+        const groupChat = await groupChatServices.getGroupChatByIdService(req.params.id, req.user.id);
+        res.status(200).json(groupChat);
+    } catch (error) {
+        console.error('Erro ao buscar grupo:', error);
+
+        if (error.status) {
+            return res.status(error.status).json({ message: error.message });
+        }
+        res.status(500).json({ message: 'Error retrieving group chat' });
+    }
+};
+
+// Return the authenticated user's accessible group conversation history.
+export const getGroupChatMessages = async (req, res) => {
+    try {
+        const messages = await groupChatServices.getGroupChatMessagesService(req.params.id, req.user.id);
+        res.status(200).json(messages);
+    } catch (error) {
+        console.error('Erro ao buscar mensagens do grupo:', error);
+        if (error.status) {
+            return res.status(error.status).json({ message: error.message });
+        }
+        res.status(500).json({ message: 'Error retrieving group messages' });
+    }
+};
+
+// Send a user message and return the generated group-character replies.
+export const sendGroupChatMessage = async (req, res) => {
+    try {
+        const result = await groupChatServices.sendGroupChatMessageService(
+            req.params.id,
+            req.user.id,
+            req.body?.message
+        );
+        res.status(200).json(result);
+    } catch (error) {
+        console.error('Erro ao enviar mensagem para o grupo:', error);
+        if (error.status) {
+            return res.status(error.status).json({ message: error.message });
+        }
+        if (/API key|Gemini|No Gemini/i.test(error.message ?? '')) {
+            return res.status(503).json({ message: 'Serviço de IA indisponível no momento.' });
+        }
+        res.status(500).json({ message: 'Error sending group message' });
+    }
+};
+
+// Create a group and translate validation or database conflicts into HTTP responses.
+export const createGroupChat = async (req, res) => {
+    try {
+        // The authenticated user ID is supplied by the verifyToken middleware.
+        const groupChat = await groupChatServices.createGroupChatService(req.body, req.user?.id);
+        res.status(201).json(groupChat);
+    } catch (error) {
+        console.error('Erro ao criar grupo:', error);
+
+        if (error.status) {
+            return res.status(error.status).json({ message: error.message });
+        }
+        if (error.code === '23503') {
+            return res.status(400).json({ message: 'Usuário ou personagem de origem não encontrado.' });
+        }
+        if (error.code === '23505') {
+            return res.status(409).json({ message: 'Já existe um personagem com esse nome no grupo.' });
+        }
+        res.status(500).json({ message: 'Error creating group chat' });
+    }
+};

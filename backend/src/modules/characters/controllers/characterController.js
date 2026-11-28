@@ -13,7 +13,8 @@ import {
   registerUniqueViewService,
   registerUniqueViewServiceByPublicId,
   resolveCharacterIdService,
-  VisibilityService
+  VisibilityService,
+  deleteCharacterService
 } from '../services/CharacterService.js';
 
 export const search = async (req, res) => {
@@ -345,5 +346,27 @@ export const updateCharacterVisibilityHandler = async (req, res) => {
   } catch (error) {
     console.error('Error in updateCharacterVisibilityHandler:', error);
     res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const deleteCharacterHandler = async (req, res) => {
+  try {
+    const resolvedCharacterId = await resolveCharacterIdService(req.params.publicId);
+    if (!resolvedCharacterId) {
+      return res.status(404).json({ error: 'Character not found' });
+    }
+
+    const character = await ensureCharacterOwnership(req, res, resolvedCharacterId);
+    if (!character) return;
+
+    const deletedCharacter = await deleteCharacterService(resolvedCharacterId, Number(req.user.id));
+    if (!deletedCharacter) {
+      return res.status(404).json({ error: 'Character not found' });
+    }
+
+    return res.status(204).end();
+  } catch (error) {
+    console.error('Error in deleteCharacterHandler:', error);
+    return res.status(500).json({ error: 'Internal server error' });
   }
 };

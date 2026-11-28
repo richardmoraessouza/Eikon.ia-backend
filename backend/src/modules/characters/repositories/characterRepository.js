@@ -456,3 +456,14 @@ export const updateCharacterVisibility = async (publicId, isPublic) => {
   const result = await db.query(query, [isPublic, publicId]);
   return result.rows[0] || null;
 };
+
+export const deleteCharacterById = async (id, userId) => {
+  const result = await db.query(
+    `DELETE FROM personia2.personagens
+     WHERE id = $1 AND usuario_id = $2
+     RETURNING id, public_id, usuario_id`,
+    [id, userId]
+  );
+
+  return result.rows[0] || null;
+};

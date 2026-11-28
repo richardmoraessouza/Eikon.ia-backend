@@ -2,7 +2,7 @@ import { Router } from "express";
 import { updateCharacter, search, getDataCharacter, getDataCharacterByPublicId, getSearchCharacter,
         createCharacterHandler, handleSaveRecentCharacter,
         handleGetRecentCharacters, getCharacterProfile, countCharacterView, countCharacterViewByPublicId,
-        getExploreCharacters, updateCharacterVisibilityHandler } from "../controllers/characterController.js";
+        getExploreCharacters, updateCharacterVisibilityHandler, deleteCharacterHandler } from "../controllers/characterController.js";
 import { verifyToken } from "../../../middleware/verifyToken.js";
 import { optionalVerifyToken } from "../../../middleware/optionalVerifyToken.js";
 import { 
@@ -36,6 +36,9 @@ router.put('/update-character/:id', verifyToken, validateUpdateCharacter, update
 
 // Update character visibility by publicId (requires authentication)
 router.patch('/update-visibility/:publicId', verifyToken, validateCharacterVisibility, updateCharacterVisibilityHandler);
+
+// Delete a character after verifying that the authenticated user owns it.
+router.delete('/delete-character/:publicId', verifyToken, validatePublicId, deleteCharacterHandler);
 
 // Create new character (requires authentication)
 router.post('/create-character/:usuarioId', verifyToken, validateCreateCharacter, createCharacterHandler);

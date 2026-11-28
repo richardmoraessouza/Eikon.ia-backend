@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { _groupChatInternals, createGroupChatService } from './group_chatServices.js';
+import {
+    _groupChatInternals,
+    createGroupChatService,
+    deleteGroupChatService,
+    updateGroupChatService,
+    updateGroupChatVisibilityService,
+} from './group_chatServices.js';
 
 const characters = [
     {
@@ -125,5 +131,23 @@ test('group creation requires privacy to be a boolean when supplied', async () =
             personagens: [{ name: 'Luna' }],
         }, 1),
         /A privacidade do grupo deve ser privada ou pública/
+    );
+});
+
+test('group management rejects invalid identifiers before accessing persistence', async () => {
+    await assert.rejects(
+        updateGroupChatService('invalid', {}, 1),
+        (error) => error.status === 400
+    );
+    await assert.rejects(
+        deleteGroupChatService(0, 1),
+        (error) => error.status === 400
+    );
+});
+
+test('group visibility changes require a boolean value', async () => {
+    await assert.rejects(
+        updateGroupChatVisibilityService(1, 'false', 1),
+        (error) => error.status === 400
     );
 });

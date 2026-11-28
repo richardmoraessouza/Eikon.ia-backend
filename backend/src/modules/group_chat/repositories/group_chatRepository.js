@@ -134,3 +134,50 @@ export const createGroupChat = async (group) => {
 
     return result.rows[0];
 };
+
+export const updateGroupChat = async (id, userId, group) => {
+    const result = await db.query(
+        `UPDATE personia2.grupo_chat
+         SET name_group = $3, describe_group = $4, tags_group = $5,
+             style_group = $6, is_private = $7, image_url = $8, personagens = $9::jsonb
+         WHERE id = $1 AND create_user = $2
+         RETURNING id, name_group, describe_group, tags_group, style_group,
+                   is_private, image_url, create_time_group, create_user, personagens`,
+        [
+            id,
+            userId,
+            group.name_group,
+            group.describe_group,
+            group.tags_group,
+            group.style_group,
+            group.is_private,
+            group.image_url,
+            JSON.stringify(group.personagens),
+        ]
+    );
+
+    return result.rows[0] ?? null;
+};
+
+export const updateGroupChatVisibility = async (id, userId, isPrivate) => {
+    const result = await db.query(
+        `UPDATE personia2.grupo_chat
+         SET is_private = $3
+         WHERE id = $1 AND create_user = $2
+         RETURNING id, name_group, is_private, create_user`,
+        [id, userId, isPrivate]
+    );
+
+    return result.rows[0] ?? null;
+};
+
+export const deleteGroupChat = async (id, userId) => {
+    const result = await db.query(
+        `DELETE FROM personia2.grupo_chat
+         WHERE id = $1 AND create_user = $2
+         RETURNING id`,
+        [id, userId]
+    );
+
+    return result.rows.length > 0;
+};

@@ -337,6 +337,120 @@ export const createGroupChatService = async (data, userId) => {
     });
 };
 
+const getOwnedGroupForManagement = async (id, userId) => {
+    const groupId = Number(id);
+    const ownerId = Number(userId);
+    if (!Number.isInteger(groupId) || groupId < 1) {
+        throw httpError(400, 'Identificador do grupo inválido.');
+    }
+    if (!Number.isInteger(ownerId) || ownerId < 1) {
+        throw httpError(401, 'Usuário não identificado.');
+    }
+
+    const group = await groupChatRepository.getGroupChatById(groupId);
+    if (!group || Number(group.create_user) !== ownerId) {
+        throw httpError(404, 'Grupo não encontrado.');
+    }
+
+    return { group, groupId, ownerId };
+};
+
+const normalizeGroupUpdate = async (data, userId, existingGroup) => {
+    const mergedData = {
+        ...existingGroup,
+        ...data,
+        image_url: data.image_url === undefined ? existingGroup.image_url : data.image_url,
+    };
+    const name_group = clean(mergedData.name_group, 60);
+    const personagens = Array.isArray(mergedData.personagens) ? mergedData.personagens : [];
+
+    if (!name_group) throw httpError(400, 'O nome do grupo é obrigatório.');
+    if (typeof mergedData.is_private !== 'boolean') {
+        throw httpError(400, 'A privacidade do grupo deve ser privada ou pública.');
+    }
+    if (personagens.length < 1 || personagens.length > MAX_CHARACTERS) {
+        throw httpError(400, `O grupo precisa ter de 1 a ${MAX_CHARACTERS} personagens.`);
+    }
+
+    const cleanCharacters = personagens.map((character) => {
+        const sourceCharacterPublicId = clean(character.source_character_public_id, 100);
+        return {
+            name: clean(character.name, 30),
+            description: clean(character.description, CHARACTER_FIELD_LIMITS.description),
+            bio: clean(character.bio, CHARACTER_FIELD_LIMITS.bio),
+            personality: clean(character.personality, CHARACTER_FIELD_LIMITS.personality),
+            backstory: clean(character.backstory, CHARACTER_FIELD_LIMITS.backstory),
+            rules: clean(character.rules, CHARACTER_FIELD_LIMITS.rules),
+            profile_image: clean(character.profile_image, 500),
+            ...(sourceCharacterPublicId
+                ? { source_character_public_id: sourceCharacterPublicId }
+                : {}),
+        };
+    });
+
+    if (cleanCharacters.some((character) => !character.name)) {
+        throw httpError(400, 'Todos os personagens precisam de nome.');
+    }
+
+    const existingSourceIds = new Set(
+        (Array.isArray(existingGroup.personagens) ? existingGroup.personagens : [])
+            .map((character) => character.source_character_public_id)
+            .filter(Boolean)
+    );
+
+    for (const character of cleanCharacters) {
+        if (!character.source_character_public_id) continue;
+        if (existingSourceIds.has(character.source_character_public_id)) continue;
+
+        const sourceCharacter = await findDataCharacterByPublicId(character.source_character_public_id);
+        if (!sourceCharacter || Number(sourceCharacter.usuario_id) !== Number(userId)) {
+            throw httpError(400, 'Personagem selecionado não encontrado na sua conta.');
+        }
+
+        Object.assign(character, populateCharacterFromSource(character, sourceCharacter));
+    }
+
+    const names = cleanCharacters.map((character) => character.name.toLowerCase());
+    if (new Set(names).size !== names.length) {
+        throw httpError(400, 'Os personagens não podem ter nomes repetidos.');
+    }
+
+    return {
+        name_group,
+        describe_group: clean(mergedData.describe_group, 500),
+        tags_group: toTagArray(mergedData.tags_group),
+        style_group: clean(mergedData.style_group, 40),
+        is_private: mergedData.is_private,
+        image_url: clean(mergedData.image_url, 500),
+        create_user: userId,
+        personagens: cleanCharacters,
+    };
+};
+
+export const updateGroupChatService = async (id, data, userId) => {
+    const { group, groupId, ownerId } = await getOwnedGroupForManagement(id, userId);
+    const normalizedGroup = await normalizeGroupUpdate(data ?? {}, ownerId, group);
+    const updatedGroup = await groupChatRepository.updateGroupChat(groupId, ownerId, normalizedGroup);
+    if (!updatedGroup) throw httpError(404, 'Grupo não encontrado.');
+    return updatedGroup;
+};
+
+export const updateGroupChatVisibilityService = async (id, isPrivate, userId) => {
+    if (typeof isPrivate !== 'boolean') {
+        throw httpError(400, 'A privacidade do grupo deve ser privada ou pública.');
+    }
+    const { groupId, ownerId } = await getOwnedGroupForManagement(id, userId);
+    const updatedGroup = await groupChatRepository.updateGroupChatVisibility(groupId, ownerId, isPrivate);
+    if (!updatedGroup) throw httpError(404, 'Grupo não encontrado.');
+    return updatedGroup;
+};
+
+export const deleteGroupChatService = async (id, userId) => {
+    const { groupId, ownerId } = await getOwnedGroupForManagement(id, userId);
+    const deleted = await groupChatRepository.deleteGroupChat(groupId, ownerId);
+    if (!deleted) throw httpError(404, 'Grupo não encontrado.');
+};
+
 export const _groupChatInternals = {
     MAX_CHARACTERS,
     createGroupPrompt,

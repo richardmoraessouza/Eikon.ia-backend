@@ -115,3 +115,50 @@ export const createGroupChat = async (req, res) => {
         res.status(500).json({ message: 'Error creating group chat' });
     }
 };
+
+export const updateGroupChat = async (req, res) => {
+    try {
+        const groupChat = await groupChatServices.updateGroupChatService(
+            req.params.id,
+            req.body,
+            req.user?.id
+        );
+        return res.status(200).json(groupChat);
+    } catch (error) {
+        console.error('Erro ao editar grupo:', error);
+        if (error.status) return res.status(error.status).json({ message: error.message });
+        if (error.code === '23503') {
+            return res.status(400).json({ message: 'Usuário ou personagem de origem não encontrado.' });
+        }
+        if (error.code === '23505') {
+            return res.status(409).json({ message: 'Já existe um personagem com esse nome no grupo.' });
+        }
+        return res.status(500).json({ message: 'Error updating group chat' });
+    }
+};
+
+export const updateGroupChatVisibility = async (req, res) => {
+    try {
+        const group = await groupChatServices.updateGroupChatVisibilityService(
+            req.params.id,
+            req.body?.is_private,
+            req.user?.id
+        );
+        return res.status(200).json(group);
+    } catch (error) {
+        console.error('Erro ao alterar privacidade do grupo:', error);
+        if (error.status) return res.status(error.status).json({ message: error.message });
+        return res.status(500).json({ message: 'Error updating group visibility' });
+    }
+};
+
+export const deleteGroupChat = async (req, res) => {
+    try {
+        await groupChatServices.deleteGroupChatService(req.params.id, req.user?.id);
+        return res.status(204).end();
+    } catch (error) {
+        console.error('Erro ao excluir grupo:', error);
+        if (error.status) return res.status(error.status).json({ message: error.message });
+        return res.status(500).json({ message: 'Error deleting group chat' });
+    }
+};

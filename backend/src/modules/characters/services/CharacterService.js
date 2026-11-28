@@ -245,3 +245,30 @@ export const VisibilityService = async (publicId, isPublic) => {
 
   return updatedCharacter;
 };
+
+export const deleteCharacterService = async (id, userId) => {
+  const deletedCharacter = await personRepository.deleteCharacterById(id, userId);
+  if (!deletedCharacter) return null;
+
+  const cacheKeysToDelete = [
+    `character:id:${deletedCharacter.id}`,
+    `character:public_id:${deletedCharacter.public_id}`,
+    `character:public:${deletedCharacter.id}`,
+    `character:user:v2:${deletedCharacter.usuario_id}:owner`,
+    `character:user:v2:${deletedCharacter.usuario_id}:public`,
+    `character:recent:${deletedCharacter.usuario_id}`,
+  ];
+
+  try {
+    await Promise.all([
+      ...cacheKeysToDelete.map((cacheKey) => cacheService.cacheDel(cacheKey)),
+      cacheService.cacheInvalidatePattern('explore:*'),
+      cacheService.cacheInvalidatePattern('character:explore:*'),
+      cacheService.cacheInvalidatePattern('character:search:*'),
+    ]);
+  } catch (cacheErr) {
+    console.warn('[Redis ERROR] Falha ao invalidar cache após exclusão do personagem:', cacheErr.message);
+  }
+
+  return deletedCharacter;
+};

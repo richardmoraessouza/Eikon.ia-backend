@@ -10,7 +10,7 @@
  * /group-chat/create_group_chat:
  *   post:
  *     summary: Create a group conversation
- *     description: Creates a group with one to three configured characters. Selected characters must belong to the authenticated user and are summarized by AI before being saved.
+ *     description: Creates a group with one to three configured characters. Selected characters must belong to the authenticated user; their saved details fill fields not supplied in the request.
  *     tags: [Group Chat]
  *     security:
  *       - bearerAuth: []
@@ -46,7 +46,7 @@
  *                     personality: { type: string, nullable: true, maxLength: 500 }
  *                     backstory: { type: string, nullable: true, maxLength: 1000 }
  *                     rules: { type: string, nullable: true, maxLength: 500 }
- *                     source_character_public_id: { type: string, description: Public ID of a character owned by the authenticated user. When supplied, AI summarizes its details for the group. }
+ *                     source_character_public_id: { type: string, description: Public ID of a character owned by the authenticated user. Its saved details fill fields not supplied in the request. }
  *     responses:
  *       '201':
  *         description: Group created successfully.
@@ -60,7 +60,6 @@
  *       '400': { description: Invalid group data or referenced user/character. }
  *       '401': { $ref: '#/components/responses/Unauthorized' }
  *       '409': { description: A character name conflicts with an existing group entry. }
- *       '503': { description: AI character summarization is unavailable. }
  *       '500': { $ref: '#/components/responses/ServerError' }
  */
 

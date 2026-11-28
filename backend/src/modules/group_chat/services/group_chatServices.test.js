@@ -71,33 +71,35 @@ test('unattributed replies are rejected instead of being assigned to the first c
     );
 });
 
-test('group character summaries accept valid JSON and enforce group field lengths', () => {
-    const summary = _groupChatInternals.parseGroupCharacterSummary(
-        `\`\`\`json\n${JSON.stringify({
-            description: 'D'.repeat(350),
-            bio: 'B'.repeat(550),
-            personality: 'P'.repeat(550),
-            backstory: 'H'.repeat(1050),
-            rules: 'R'.repeat(550),
-        })}\n\`\`\``
+test('existing character data fills missing group fields without replacing edits', () => {
+    const character = _groupChatInternals.populateCharacterFromSource(
+        {
+            name: 'Nome editado',
+            description: 'Descrição editada',
+            bio: null,
+            personality: 'Personalidade editada',
+            backstory: null,
+            rules: null,
+            profile_image: 'https://storage.example/groups/copy.png',
+        },
+        {
+            nome: 'Nome original',
+            descricao: 'Descrição original',
+            bio: 'Bio original',
+            personalidade: 'Personalidade original',
+            historia: 'História original',
+            regras: 'Regras originais',
+            fotoia: 'https://storage.example/Characters/original.png',
+        }
     );
 
-    assert.equal(summary.description.length, 300);
-    assert.equal(summary.bio.length, 500);
-    assert.equal(summary.personality.length, 500);
-    assert.equal(summary.backstory.length, 1000);
-    assert.equal(summary.rules.length, 500);
-});
-
-test('invalid or incomplete group character summaries are rejected', () => {
-    assert.throws(
-        () => _groupChatInternals.parseGroupCharacterSummary('Não consegui resumir.'),
-        /resumo válido/
-    );
-    assert.throws(
-        () => _groupChatInternals.parseGroupCharacterSummary('{"personality":"Curiosa"}'),
-        /resumo incompleto/
-    );
+    assert.equal(character.name, 'Nome original');
+    assert.equal(character.description, 'Descrição editada');
+    assert.equal(character.bio, 'Bio original');
+    assert.equal(character.personality, 'Personalidade editada');
+    assert.equal(character.backstory, 'História original');
+    assert.equal(character.rules, 'Regras originais');
+    assert.equal(character.profile_image, 'https://storage.example/groups/copy.png');
 });
 
 test('group creation rejects more than three characters', async () => {

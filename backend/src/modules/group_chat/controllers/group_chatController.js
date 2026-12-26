@@ -73,6 +73,66 @@ export const getGroupChatMessages = async (req, res) => {
     }
 };
 
+export const deleteGroupChatMessage = async (req, res) => {
+    try {
+        const result = await groupChatServices.deleteGroupChatMessageService(
+            req.params.id,
+            req.params.messageId,
+            req.user.id
+        );
+        return res.status(200).json(result);
+    } catch (error) {
+        console.error('Erro ao excluir mensagem do grupo:', error);
+        if (error.status) return res.status(error.status).json({ message: error.message });
+        return res.status(500).json({ message: 'Error deleting group message' });
+    }
+};
+
+export const toggleGroupChatMessagePin = async (req, res) => {
+    try {
+        const message = await groupChatServices.toggleGroupChatMessagePinService(
+            req.params.id,
+            req.params.messageId,
+            req.body?.isPinned,
+            req.user.id
+        );
+        return res.status(200).json(message);
+    } catch (error) {
+        console.error('Erro ao fixar mensagem do grupo:', error);
+        if (error.status) return res.status(error.status).json({ message: error.message });
+        return res.status(500).json({ message: 'Error pinning group message' });
+    }
+};
+
+export const saveGroupConversationTime = async (req, res) => {
+    try {
+        const record = await groupChatServices.saveGroupConversationTimeService(
+            req.params.id,
+            req.user.id,
+            req.body?.seconds
+        );
+        return res.status(200).json({ success: true, total_seconds: record.total_seconds });
+    } catch (error) {
+        console.error('Erro ao salvar tempo do grupo:', error);
+        if (error.status) return res.status(error.status).json({ message: error.message });
+        return res.status(500).json({ message: 'Error saving group conversation time' });
+    }
+};
+
+export const getGroupConversationTime = async (req, res) => {
+    try {
+        const record = await groupChatServices.getGroupConversationTimeService(
+            req.params.id,
+            req.user.id
+        );
+        return res.status(200).json(record);
+    } catch (error) {
+        console.error('Erro ao buscar tempo do grupo:', error);
+        if (error.status) return res.status(error.status).json({ message: error.message });
+        return res.status(500).json({ message: 'Error retrieving group conversation time' });
+    }
+};
+
 // Send a user message and return the generated group-character replies.
 export const sendGroupChatMessage = async (req, res) => {
     try {

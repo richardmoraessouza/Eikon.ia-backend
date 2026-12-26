@@ -3,6 +3,8 @@ import { findDataCharacterByPublicId } from '../../characters/repositories/chara
 import { generateContent } from '../../chat/utils/geminiClient.js';
 
 const MAX_CHARACTERS = 3;
+const MAX_SESSION_SECONDS = 8 * 60 * 60;
+const MIN_SESSION_SECONDS = 5;
 const CHARACTER_FIELD_LIMITS = {
     description: 300,
     bio: 500,
@@ -80,6 +82,68 @@ export const getRecentGroupChatsByUserService = async (userId, viewerId) => {
 export const getGroupChatMessagesService = async (id, userId) => {
     const group = await getGroupChatByIdService(id, userId);
     return groupChatRepository.getGroupChatMessages(group.id);
+};
+
+export const deleteGroupChatMessageService = async (id, messageId, userId) => {
+    const group = await getGroupChatByIdService(id, userId);
+    const normalizedMessageId = Number(messageId);
+    if (!Number.isInteger(normalizedMessageId) || normalizedMessageId < 1) {
+        throw httpError(400, 'Identificador da mensagem inválido.');
+    }
+
+    const deleted = await groupChatRepository.deleteGroupChatMessage(
+        group.id,
+        normalizedMessageId,
+        Number(userId)
+    );
+    if (!deleted) throw httpError(404, 'Mensagem não encontrada.');
+
+    return { success: true, message: 'Mensagem excluída.' };
+};
+
+export const toggleGroupChatMessagePinService = async (
+    id,
+    messageId,
+    isPinned,
+    userId
+) => {
+    const group = await getGroupChatByIdService(id, userId);
+    const normalizedMessageId = Number(messageId);
+    if (!Number.isInteger(normalizedMessageId) || normalizedMessageId < 1) {
+        throw httpError(400, 'Identificador da mensagem inválido.');
+    }
+    if (typeof isPinned !== 'boolean') {
+        throw httpError(400, 'O estado de fixação deve ser verdadeiro ou falso.');
+    }
+
+    const updated = await groupChatRepository.toggleGroupChatMessagePin(
+        group.id,
+        normalizedMessageId,
+        Number(userId),
+        isPinned
+    );
+    if (!updated) throw httpError(404, 'Mensagem não encontrada.');
+
+    return updated;
+};
+
+export const saveGroupConversationTimeService = async (id, userId, seconds) => {
+    const group = await getGroupChatByIdService(id, userId);
+    const normalizedSeconds = Number(seconds);
+    if (!Number.isFinite(normalizedSeconds) || normalizedSeconds < MIN_SESSION_SECONDS) {
+        return { total_seconds: 0 };
+    }
+
+    return groupChatRepository.addGroupConversationTime(
+        Number(userId),
+        group.id,
+        Math.min(Math.floor(normalizedSeconds), MAX_SESSION_SECONDS)
+    );
+};
+
+export const getGroupConversationTimeService = async (id, userId) => {
+    const group = await getGroupChatByIdService(id, userId);
+    return groupChatRepository.getGroupConversationTime(Number(userId), group.id);
 };
 
 // Give Gemini a fixed roster and clear turn-taking rules for a coherent group scene.

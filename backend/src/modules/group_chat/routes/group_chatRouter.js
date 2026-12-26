@@ -13,6 +13,10 @@ import {
     updateGroupChat,
     updateGroupChatVisibility,
     deleteGroupChat,
+    deleteGroupChatMessage,
+    toggleGroupChatMessagePin,
+    saveGroupConversationTime,
+    getGroupConversationTime,
 } from '../controllers/group_chatController.js';
 
 const router = Router();
@@ -27,6 +31,10 @@ router.get('/user/:userId/recent', optionalVerifyToken, getRecentGroupChatsByUse
 router.get('/groups', optionalVerifyToken, getGroups);
 router.get('/:id/messages', verifyToken, getGroupChatMessages);
 router.post('/:id/messages', verifyToken, chatLimiter, sendGroupChatMessage);
+router.delete('/:id/messages/:messageId', verifyToken, deleteGroupChatMessage);
+router.patch('/:id/messages/:messageId/pin', verifyToken, toggleGroupChatMessagePin);
+router.post('/:id/conversation-time', verifyToken, saveGroupConversationTime);
+router.get('/:id/conversation-time', verifyToken, getGroupConversationTime);
 router.get('/:id', verifyToken, getGroupChat);
 
 export default router;

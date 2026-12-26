@@ -79,7 +79,7 @@ export const getRecentGroupChatsByUser = async (userId, viewerId) => {
 export const getGroupChatMessages = async (groupId, limit = 100) => {
     const result = await db.query(
         `SELECT message.id, message.role, message.sender_name, message.content,
-                message.reply_to_id, message.criado_em,
+                message.reply_to_id, message.is_pinned, message.criado_em,
                 quoted.role AS quoted_role,
                 quoted.sender_name AS quoted_sender_name,
                 quoted.content AS quoted_content
@@ -125,6 +125,61 @@ export const createGroupChatMessage = async (
     );
 
     return result.rows[0];
+};
+
+export const deleteGroupChatMessage = async (groupId, messageId, userId) => {
+    const result = await db.query(
+        `DELETE FROM personia2.grupo_chat_mensagens
+         WHERE grupo_id = $1 AND id = $2 AND usuario_id = $3
+         RETURNING id`,
+        [groupId, messageId, userId]
+    );
+
+    return result.rows[0] ?? null;
+};
+
+export const toggleGroupChatMessagePin = async (
+    groupId,
+    messageId,
+    userId,
+    isPinned
+) => {
+    const result = await db.query(
+        `UPDATE personia2.grupo_chat_mensagens
+         SET is_pinned = $4
+         WHERE grupo_id = $1 AND id = $2 AND usuario_id = $3
+         RETURNING id, role, sender_name, content, reply_to_id, is_pinned, criado_em`,
+        [groupId, messageId, userId, isPinned]
+    );
+
+    return result.rows[0] ?? null;
+};
+
+export const addGroupConversationTime = async (userId, groupId, seconds) => {
+    const result = await db.query(
+        `INSERT INTO personia2.group_conversation_time
+            (usuario_id, grupo_id, total_seconds, updated_at)
+         VALUES ($1, $2, $3, NOW())
+         ON CONFLICT (usuario_id, grupo_id)
+         DO UPDATE SET
+            total_seconds = personia2.group_conversation_time.total_seconds + EXCLUDED.total_seconds,
+            updated_at = NOW()
+         RETURNING total_seconds, updated_at`,
+        [userId, groupId, seconds]
+    );
+
+    return result.rows[0];
+};
+
+export const getGroupConversationTime = async (userId, groupId) => {
+    const result = await db.query(
+        `SELECT total_seconds, updated_at
+         FROM personia2.group_conversation_time
+         WHERE usuario_id = $1 AND grupo_id = $2`,
+        [userId, groupId]
+    );
+
+    return result.rows[0] ?? { total_seconds: 0 };
 };
 
 // Insert group metadata and its configured character list as JSONB.

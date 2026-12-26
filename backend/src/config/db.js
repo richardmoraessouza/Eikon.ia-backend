@@ -165,6 +165,11 @@ async function ensureGroupChatMessageTable() {
   `);
 
   await pool.query(`
+    ALTER TABLE personia2.grupo_chat_mensagens
+    ADD COLUMN IF NOT EXISTS is_pinned BOOLEAN NOT NULL DEFAULT FALSE
+  `);
+
+  await pool.query(`
     DO $$
     BEGIN
       IF NOT EXISTS (
@@ -191,6 +196,18 @@ async function ensureGroupChatMessageTable() {
   await pool.query(`
     CREATE INDEX IF NOT EXISTS idx_grupo_chat_mensagens_usuario_recent
     ON personia2.grupo_chat_mensagens (usuario_id, role, criado_em DESC, grupo_id)
+  `);
+}
+
+async function ensureGroupConversationTimeTable() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS personia2.group_conversation_time (
+      usuario_id INTEGER NOT NULL,
+      grupo_id INTEGER NOT NULL REFERENCES personia2.grupo_chat(id) ON DELETE CASCADE,
+      total_seconds INTEGER NOT NULL DEFAULT 0,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (usuario_id, grupo_id)
+    )
   `);
 }
 
@@ -262,6 +279,7 @@ export async function initializeDatabase() {
     await ensureMessageMediaTable();
     // Keep the group-message schema ready before the server accepts group chat requests.
     await ensureGroupChatMessageTable();
+    await ensureGroupConversationTimeTable();
     await ensureMissionTables();
   } catch (error) {
     console.error('Erro ao inicializar o banco:', error);

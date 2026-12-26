@@ -201,12 +201,24 @@ const populateCharacterFromSource = (groupCharacter, sourceCharacter) => {
 };
 
 // Validate a user message, generate character replies, and save both sides of the exchange.
-export const sendGroupChatMessageService = async (id, userId, message) => {
+export const sendGroupChatMessageService = async (id, userId, message, replyToId = null) => {
     const group = await getGroupChatByIdService(id, userId);
     const normalizedText = typeof message === 'string' ? message.trim() : '';
 
     if (!normalizedText) throw httpError(400, 'A mensagem não pode ser vazia.');
     if (normalizedText.length > 4000) throw httpError(400, 'A mensagem ultrapassa o limite de 4000 caracteres.');
+
+    const normalizedReplyToId = replyToId === null || replyToId === undefined
+        ? null
+        : Number(replyToId);
+    if (normalizedReplyToId !== null
+        && (!Number.isInteger(normalizedReplyToId) || normalizedReplyToId < 1)) {
+        throw httpError(400, 'Mensagem citada inválida.');
+    }
+    if (normalizedReplyToId !== null
+        && !await groupChatRepository.getGroupChatMessageById(group.id, normalizedReplyToId)) {
+        throw httpError(400, 'Mensagem citada não encontrada.');
+    }
 
     const characters = Array.isArray(group.personagens) ? group.personagens : [];
     if (characters.length === 0) throw httpError(400, 'Este grupo ainda não tem personagens configurados.');
@@ -256,7 +268,9 @@ export const sendGroupChatMessageService = async (id, userId, message) => {
         group.id,
         Number(userId),
         'user',
-        normalizedText
+        normalizedText,
+        null,
+        normalizedReplyToId
     );
     const modelMessages = [];
 
@@ -266,7 +280,8 @@ export const sendGroupChatMessageService = async (id, userId, message) => {
             Number(userId),
             'model',
             reply.content,
-            reply.senderName
+            reply.senderName,
+            userMessage.id
         );
         modelMessages.push(saved);
     }

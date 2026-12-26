@@ -78,10 +78,17 @@ export const getRecentGroupChatsByUser = async (userId, viewerId) => {
 // Return the latest messages in chronological order for the group conversation.
 export const getGroupChatMessages = async (groupId, limit = 100) => {
     const result = await db.query(
-        `SELECT id, role, sender_name, content, criado_em
-         FROM personia2.grupo_chat_mensagens
-         WHERE grupo_id = $1
-         ORDER BY criado_em DESC, id DESC
+        `SELECT message.id, message.role, message.sender_name, message.content,
+                message.reply_to_id, message.criado_em,
+                quoted.role AS quoted_role,
+                quoted.sender_name AS quoted_sender_name,
+                quoted.content AS quoted_content
+         FROM personia2.grupo_chat_mensagens message
+         LEFT JOIN personia2.grupo_chat_mensagens quoted
+           ON quoted.id = message.reply_to_id
+          AND quoted.grupo_id = message.grupo_id
+         WHERE message.grupo_id = $1
+         ORDER BY message.criado_em DESC, message.id DESC
          LIMIT $2`,
         [groupId, limit]
     );
@@ -90,13 +97,31 @@ export const getGroupChatMessages = async (groupId, limit = 100) => {
 };
 
 // Persist either a user message or a named character response for one group.
-export const createGroupChatMessage = async (groupId, userId, role, content, senderName = null) => {
+export const getGroupChatMessageById = async (groupId, messageId) => {
+    const result = await db.query(
+        `SELECT id, role, sender_name, content, reply_to_id, criado_em
+         FROM personia2.grupo_chat_mensagens
+         WHERE grupo_id = $1 AND id = $2`,
+        [groupId, messageId]
+    );
+
+    return result.rows[0] ?? null;
+};
+
+export const createGroupChatMessage = async (
+    groupId,
+    userId,
+    role,
+    content,
+    senderName = null,
+    replyToId = null
+) => {
     const result = await db.query(
         `INSERT INTO personia2.grupo_chat_mensagens
-            (grupo_id, usuario_id, role, sender_name, content)
-         VALUES ($1, $2, $3, $4, $5)
-         RETURNING id, role, sender_name, content, criado_em`,
-        [groupId, userId, role, senderName, content]
+            (grupo_id, usuario_id, role, sender_name, content, reply_to_id)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING id, role, sender_name, content, reply_to_id, criado_em`,
+        [groupId, userId, role, senderName, content, replyToId]
     );
 
     return result.rows[0];

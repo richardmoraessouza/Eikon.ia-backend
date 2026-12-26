@@ -79,7 +79,8 @@ export const sendGroupChatMessage = async (req, res) => {
         const result = await groupChatServices.sendGroupChatMessageService(
             req.params.id,
             req.user.id,
-            req.body?.message
+            req.body?.message,
+            req.body?.reply_to_id ?? null
         );
         res.status(200).json(result);
     } catch (error) {

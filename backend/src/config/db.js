@@ -154,8 +154,33 @@ async function ensureGroupChatMessageTable() {
       role VARCHAR(20) NOT NULL CHECK (role IN ('user', 'model')),
       sender_name VARCHAR(60),
       content TEXT NOT NULL,
+      reply_to_id INTEGER,
       criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
+  `);
+
+  await pool.query(`
+    ALTER TABLE personia2.grupo_chat_mensagens
+    ADD COLUMN IF NOT EXISTS reply_to_id INTEGER
+  `);
+
+  await pool.query(`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        JOIN pg_namespace ON pg_namespace.oid = pg_constraint.connamespace
+        WHERE pg_constraint.conname = 'grupo_chat_mensagens_reply_to_id_fkey'
+          AND pg_namespace.nspname = 'personia2'
+      ) THEN
+        ALTER TABLE personia2.grupo_chat_mensagens
+        ADD CONSTRAINT grupo_chat_mensagens_reply_to_id_fkey
+        FOREIGN KEY (reply_to_id)
+        REFERENCES personia2.grupo_chat_mensagens(id)
+        ON DELETE SET NULL;
+      END IF;
+    END $$;
   `);
 
   await pool.query(`

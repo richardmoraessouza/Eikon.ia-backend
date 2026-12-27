@@ -25,7 +25,7 @@
  *                 minLength: 1
  *                 maxLength: 100
  *                 pattern: '^[\p{L} -]+$'
- *                 example: João Silva
+ *                 example: John Smith
  *               username:
  *                 type: string
  *                 minLength: 3

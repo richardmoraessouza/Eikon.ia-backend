@@ -24,7 +24,7 @@ export async function getCharacterById(id) {
   `SELECT 
       id, nome, obra, genero, personalidade,
       historia, regras, tipo_personagem, fotoia, bio,
-      descricao, aparencia, gostos, desgostos, objetivos,
+      descricao, gostos, desgostos, objetivos,
       primeiramensagem, relacaousuario, cenario,
       conversation_style, quick_prompt, is_modo_rapido
    FROM personia2.personagens 
@@ -65,7 +65,7 @@ export async function getCharacterByPublicId(publicId) {
   `SELECT 
       id, nome, obra, genero, personalidade,
       historia, regras, tipo_personagem, fotoia, bio,
-      descricao, aparencia, gostos, desgostos, objetivos,
+      descricao, gostos, desgostos, objetivos,
       primeiramensagem, relacaousuario, cenario,
       conversation_style, quick_prompt, is_modo_rapido
    FROM personia2.personagens 
@@ -123,7 +123,7 @@ export const findOrCreateAnonymousUser = async (anonymousKey) => {
      VALUES ($1, $2, $3, $4)
      ON CONFLICT (id) DO NOTHING
      RETURNING id`,
-    [derivedId, email, 'Usuário anônimo', username]
+    [derivedId, email, 'Anonymous user', username]
   );
 
   if (insertResult.rows[0]) {
@@ -182,18 +182,7 @@ export const getChatHistory = async (chatId, limit = 30, offset = 0) => {
     [chatId, limit, offset]
   );
 
-  const rows = result.rows.reverse();
-  const enriched = [];
-
-  for (const row of rows) {
-    const media = await getMessageMedia(row.id);
-    enriched.push({
-      ...row,
-      media,
-    });
-  }
-
-  return enriched;
+  return result.rows.reverse();
 };
 
 /**
@@ -204,7 +193,7 @@ export const getChatHistory = async (chatId, limit = 30, offset = 0) => {
  * @param {number|null} replyToId - Optional ID of the message being replied to
  * @returns {Promise<Object>} The inserted message row
  */
-export const saveMessage = async (chatId, role, content, replyToId = null, mediaPayload = null) => {
+export const saveMessage = async (chatId, role, content, replyToId = null) => {
   const result = await db.query(
     `INSERT INTO personia2.messages (chat_id, role, content, reply_to_id)
      VALUES ($1, $2, $3, $4)
@@ -212,37 +201,7 @@ export const saveMessage = async (chatId, role, content, replyToId = null, media
     [chatId, role, content, replyToId]
   );
 
-  const savedMessage = result.rows[0];
-
-  if (mediaPayload?.mediaData) {
-    await createMessageMedia(savedMessage.id, mediaPayload.mediaType || 'audio', mediaPayload.mediaData, mediaPayload.mediaUrl || null);
-  }
-
-  return {
-    ...savedMessage,
-    media: mediaPayload?.mediaData ? [{ media_type: mediaPayload.mediaType || 'audio', media_data: mediaPayload.mediaData, media_url: mediaPayload.mediaUrl || null }] : [],
-  };
-};
-
-export const createMessageMedia = async (messageId, mediaType = 'audio', mediaData = null, mediaUrl = null) => {
-  const result = await db.query(
-    `INSERT INTO personia2.message_media (message_id, media_type, media_data, media_url)
-     VALUES ($1, $2, $3, $4)
-     RETURNING *`,
-    [messageId, mediaType, mediaData, mediaUrl]
-  );
   return result.rows[0];
-};
-
-export const getMessageMedia = async (messageId) => {
-  const result = await db.query(
-    `SELECT id, media_type, media_data, media_url, criado_em
-     FROM personia2.message_media
-     WHERE message_id = $1
-     ORDER BY criado_em ASC`,
-    [messageId]
-  );
-  return result.rows;
 };
 
 /**
@@ -378,20 +337,6 @@ export function clearAllCache() {
  * @returns {Promise<number>} Quantidade de mensagens apagadas
  */
 export const DeleteclearChatHistory = async (chatId, userId) => {
-  // Apaga primeiro as mídias das mensagens desse chat (caso não haja
-  // ON DELETE CASCADE configurado na FK de message_media -> messages)
-  await db.query(
-    `DELETE FROM personia2.message_media
-     WHERE message_id IN (
-       SELECT id FROM personia2.messages
-       WHERE chat_id = $1
-         AND chat_id IN (
-           SELECT id FROM personia2.chats WHERE usuario_id = $2
-         )
-     )`,
-    [chatId, userId]
-  );
-
   const result = await db.query(
     `DELETE FROM personia2.messages
      WHERE chat_id = $1

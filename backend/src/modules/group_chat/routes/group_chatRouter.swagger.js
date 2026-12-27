@@ -41,6 +41,7 @@
  *                   required: [name]
  *                   properties:
  *                     name: { type: string, maxLength: 30 }
+ *                     gender: { type: string, nullable: true, maxLength: 50 }
  *                     description: { type: string, nullable: true, maxLength: 300 }
  *                     bio: { type: string, nullable: true, maxLength: 500 }
  *                     personality: { type: string, nullable: true, maxLength: 500 }
@@ -56,6 +57,7 @@
  *               type: object
  *               properties:
  *                 id: { type: integer, example: 18 }
+ *                 public_id: { type: string, example: "V1StGXR8_Z5jdHi6B-myT" }
  *                 name_group: { type: string, example: "Aventura" }
  *       '400': { description: Invalid group data or referenced user/character. }
  *       '401': { $ref: '#/components/responses/Unauthorized' }
@@ -88,6 +90,7 @@
  *                 type: object
  *                 properties:
  *                   id: { type: integer }
+ *                   public_id: { type: string }
  *                   name_group: { type: string }
  *                   describe_group: { type: string, nullable: true }
  *                   is_private: { type: boolean }
@@ -121,6 +124,7 @@
  *                 type: object
  *                 properties:
  *                   id: { type: integer }
+ *                   public_id: { type: string }
  *                   name_group: { type: string }
  *                   describe_group: { type: string, nullable: true }
  *                   is_private: { type: boolean }
@@ -155,6 +159,7 @@
  *                 type: object
  *                 properties:
  *                   id: { type: integer }
+ *                   public_id: { type: string }
  *                   name_group: { type: string }
  *                   describe_group: { type: string, nullable: true }
  *                   is_private: { type: boolean }
@@ -181,7 +186,7 @@
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: integer, minimum: 1 }
+ *         schema: { type: string, example: "V1StGXR8_Z5jdHi6B-myT" }
  *     responses:
  *       '200':
  *         description: Group details, including its configured characters.
@@ -191,6 +196,7 @@
  *               type: object
  *               properties:
  *                 id: { type: integer }
+ *                 public_id: { type: string }
  *                 name_group: { type: string }
  *                 describe_group: { type: string, nullable: true }
  *                 tags_group: { type: array, items: { type: string } }
@@ -205,6 +211,7 @@
  *                     type: object
  *                     properties:
  *                       name: { type: string }
+ *                       gender: { type: string, nullable: true }
  *                       description: { type: string, nullable: true }
  *                       bio: { type: string, nullable: true }
  *                       personality: { type: string, nullable: true }
@@ -270,7 +277,7 @@
  *             type: object
  *             required: [message]
  *             properties:
- *               message: { type: string, minLength: 1, maxLength: 4000, example: "O que vocês acham de explorar a floresta?" }
+ *               message: { type: string, minLength: 1, maxLength: 4000, example: "What do you think about exploring the forest?" }
  *     responses:
  *       '200':
  *         description: The user's message and one or more group-character replies.

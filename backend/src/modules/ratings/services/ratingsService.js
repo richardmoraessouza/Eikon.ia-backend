@@ -36,7 +36,9 @@ export const handleAutoClassification = async (characterId, characterData) => {
     const wordCount = fullDescription.split(/\s+/).filter(w => w.length > 0).length;
     const hasValidStructure = wordCount >= 3;
 
-    if (!hasEnoughLength || !hasValidStructure || fullDescription.toLowerCase().includes("não informado")) {
+    if (!hasEnoughLength || !hasValidStructure ||
+      fullDescription.toLowerCase().includes("não informado") ||
+      fullDescription.toLowerCase().includes("not provided")) {
       console.log(`[Ratings Service] Bot "${characterData.nome || characterId}" ignorado: Conteúdo insuficiente.`);
       return [];
     }
@@ -57,12 +59,12 @@ export const handleAutoClassification = async (characterId, characterData) => {
       ${tagsListString}
 
       Dados do Personagem:
-      - Nome: ${characterData.nome || "Não informado"}
-      - Bio: ${characterData.bio || "Não informado"}
-      - Obra original: ${characterData.obra || "Não informado"}
-      - Personalidade: ${characterData.personalidade || "Não informado"}
-      - Comportamento: ${characterData.comportamento || "Não informado"}
-      - História: ${characterData.historia || "Não informado"}
+      - Name: ${characterData.nome || "Not provided"}
+      - Bio: ${characterData.bio || "Not provided"}
+      - Original work: ${characterData.obra || "Not provided"}
+      - Personality: ${characterData.personalidade || "Not provided"}
+      - Behavior: ${characterData.comportamento || "Not provided"}
+      - Backstory: ${characterData.historia || "Not provided"}
 
       Regras Estritas:
       1. Escolha no mínimo 1 e no máximo 3 tags que sejam altamente relevantes.

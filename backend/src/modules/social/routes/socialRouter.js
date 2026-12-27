@@ -2,16 +2,16 @@ import { Router } from "express";
 import { getFavoritesUser, toggleFavorites } from "../controllers/favoritesController.js";
 import { toggleLike, getLikesCount, getLikesByUsuario } from "../controllers/likeController.js";
 import { followUser, unfollowUser, listFollowers, listFollowing } from "../controllers/followersController.js";
-import { verifyToken } from "../../../middleware/verifyToken.js";
-import { optionalVerifyToken } from "../../../middleware/optionalVerifyToken.js";
-import { socialLimiter } from "../../../middleware/rateLimiter.js";
+import { verifyToken } from "../../../config/middleware/verifyToken.js";
+import { optionalVerifyToken } from "../../../config/middleware/optionalVerifyToken.js";
+import { socialLimiter } from "../../../config/middleware/rateLimiter.js";
 import { 
   validateSocialAction, 
   validatePersonagemId, 
   validateUsuarioIdParam,
   validateIdParam,
   validateFollowTarget
-} from "../../../middleware/inputValidators.js";
+} from "../../../config/middleware/inputValidators.js";
 
 const router = Router();
 

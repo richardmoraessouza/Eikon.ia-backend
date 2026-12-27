@@ -53,7 +53,7 @@ router.post('/consent', express.json(), (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        erro: 'Dados de consentimento inválidos',
+        erro: 'Invalid consent data',
       });
     }
 
@@ -73,7 +73,7 @@ router.post('/consent', express.json(), (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: 'Consentimento de cookies salvo com sucesso',
+      message: 'Cookie consent saved successfully',
       consent: req.session.cookieConsent,
       timestamp: new Date().toISOString(),
     });
@@ -164,7 +164,7 @@ router.post('/reject-all', (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: 'Todos os cookies não-essenciais rejeitados',
+      message: 'All non-essential cookies rejected',
       consent: req.session.cookieConsent,
       timestamp: new Date().toISOString(),
     });

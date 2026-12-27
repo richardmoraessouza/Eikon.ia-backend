@@ -11,6 +11,7 @@ import {
 const characters = [
     {
         name: 'Lúna',
+        gender: 'Feminino',
         description: 'Exploradora de ruínas antigas.',
         bio: 'Viaja em busca de conhecimento.',
         personality: 'Curiosa e corajosa.',
@@ -36,15 +37,44 @@ test('group prompt defines the available cast and context-aware turn taking', ()
         personagens: characters,
     });
 
-    assert.match(prompt, /Nome exato: Lúna/);
-    assert.match(prompt, /Nome exato: Theo/);
-    assert.match(prompt, /Descrição: Exploradora de ruínas antigas/);
-    assert.match(prompt, /Personalidade: Curiosa e corajosa/);
-    assert.match(prompt, /História \/ Backstory: Cresceu entre arqueólogos/);
-    assert.match(prompt, /Regras específicas: Não abandona alguém para trás/);
-    assert.match(prompt, /não use sempre o primeiro personagem/);
-    assert.match(prompt, /conversar entre si/);
-    assert.match(prompt, /continuidade/);
+    assert.match(prompt, /Exact name: Lúna/);
+    assert.match(prompt, /Gender: Feminino/);
+    assert.match(prompt, /Exact name: Theo/);
+    assert.match(prompt, /Description: Exploradora de ruínas antigas/);
+    assert.match(prompt, /Personality: Curiosa e corajosa/);
+    assert.match(prompt, /Backstory: Cresceu entre arqueólogos/);
+    assert.match(prompt, /Specific rules: Não abandona alguém para trás/);
+    assert.match(prompt, /do not always use the first character/);
+    assert.match(prompt, /talk to one another/);
+    assert.match(prompt, /continuity/);
+});
+
+test('group prompt requests character-to-character dialogue only on exchange turns', () => {
+    const group = { name_group: 'Aventura', personagens: characters };
+    const exchangePrompt = _groupChatInternals.createGroupPrompt(group, true);
+    const directPrompt = _groupChatInternals.createGroupPrompt(group, false);
+
+    assert.match(exchangePrompt, /two different characters/);
+    assert.match(exchangePrompt, /directly reacts to or answers the first character/);
+    assert.match(directPrompt, /do not make the characters converse with one another/);
+});
+
+test('character exchanges are occasional and require at least two characters', () => {
+    const shouldExchange = _groupChatInternals.shouldStartCharacterExchange;
+
+    assert.equal(shouldExchange(2, () => 0.29), true);
+    assert.equal(shouldExchange(2, () => 0.3), false);
+    assert.equal(shouldExchange(1, () => {
+        throw new Error('Random selection is unnecessary for a single character.');
+    }), false);
+});
+
+test('character replies link to the previous character only during an exchange', () => {
+    const getReplyToId = _groupChatInternals.getCharacterReplyToId;
+
+    assert.equal(getReplyToId(true, 0, 20, 10), 10);
+    assert.equal(getReplyToId(true, 1, 20, 10), 20);
+    assert.equal(getReplyToId(false, 1, 20, 10), 10);
 });
 
 test('group replies are attributed only to configured characters', () => {
@@ -70,10 +100,22 @@ test('repeated replies by one character are combined and unknown speakers are ig
     ]);
 });
 
+test('inline speaker tags are split into separate character replies', () => {
+    const replies = _groupChatInternals.parseGroupReplies(
+        '[Lúna]: Bem-vinda ao clube. [Theo]: Pior que é verdade.',
+        characters
+    );
+
+    assert.deepEqual(replies, [
+        { senderName: 'Lúna', content: 'Bem-vinda ao clube.' },
+        { senderName: 'Theo', content: 'Pior que é verdade.' },
+    ]);
+});
+
 test('unattributed replies are rejected instead of being assigned to the first character', () => {
     assert.throws(
         () => _groupChatInternals.parseGroupReplies('Uma fala sem personagem.', characters),
-        /não identificou uma fala válida/
+        /did not identify a valid line/
     );
 });
 
@@ -81,6 +123,7 @@ test('existing character data fills missing group fields without replacing edits
     const character = _groupChatInternals.populateCharacterFromSource(
         {
             name: 'Nome editado',
+            gender: null,
             description: 'Descrição editada',
             bio: null,
             personality: 'Personalidade editada',
@@ -90,6 +133,7 @@ test('existing character data fills missing group fields without replacing edits
         },
         {
             nome: 'Nome original',
+            genero: 'Feminino',
             descricao: 'Descrição original',
             bio: 'Bio original',
             personalidade: 'Personalidade original',
@@ -100,6 +144,7 @@ test('existing character data fills missing group fields without replacing edits
     );
 
     assert.equal(character.name, 'Nome original');
+    assert.equal(character.gender, 'Feminino');
     assert.equal(character.description, 'Descrição editada');
     assert.equal(character.bio, 'Bio original');
     assert.equal(character.personality, 'Personalidade editada');
@@ -119,7 +164,7 @@ test('group creation rejects more than three characters', async () => {
                 { name: 'Quatro' },
             ],
         }, 1),
-        /O grupo precisa ter de 1 a 3 personagens/
+        /The group must have between 1 and 3 characters/
     );
 });
 
@@ -130,7 +175,7 @@ test('group creation requires privacy to be a boolean when supplied', async () =
             is_private: 'false',
             personagens: [{ name: 'Luna' }],
         }, 1),
-        /A privacidade do grupo deve ser privada ou pública/
+        /Group privacy must be private or public/
     );
 });
 
@@ -142,6 +187,21 @@ test('group management rejects invalid identifiers before accessing persistence'
     await assert.rejects(
         deleteGroupChatService(0, 1),
         (error) => error.status === 400
+    );
+});
+
+test('group identifiers accept numeric IDs and 21-character public IDs', () => {
+    assert.equal(
+        _groupChatInternals.normalizeGroupIdentifier('2'),
+        '2'
+    );
+    assert.equal(
+        _groupChatInternals.normalizeGroupIdentifier('abcdefghijklmnopqrstu'),
+        'abcdefghijklmnopqrstu'
+    );
+    assert.throws(
+        () => _groupChatInternals.normalizeGroupIdentifier('invalid'),
+        /Invalid group ID/
     );
 });
 

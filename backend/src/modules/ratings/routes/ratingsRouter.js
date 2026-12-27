@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import * as ratingsController from '../controllers/ratingsController.js';
-import { verifyToken } from '../../../middleware/verifyToken.js';
+import { verifyToken } from '../../../config/middleware/verifyToken.js';
 import {
   validateRatingsCategoryRequest,
   validateRatingsCharacterId
-} from '../../../middleware/inputValidators.js';
+} from '../../../config/middleware/inputValidators.js';
 
 const router = Router();
 

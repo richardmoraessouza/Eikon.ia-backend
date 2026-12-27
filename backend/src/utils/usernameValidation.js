@@ -9,7 +9,7 @@ const createUsernameError = (message, statusCode = 400) => {
 export const validateUsername = (username, { required = true } = {}) => {
   if (username === undefined || username === null) {
     if (required) {
-      throw createUsernameError('O username é obrigatório.');
+      throw createUsernameError('Username is required.');
     }
     return undefined;
   }
@@ -17,19 +17,19 @@ export const validateUsername = (username, { required = true } = {}) => {
   const normalized = String(username);
 
   if (!normalized) {
-    throw createUsernameError('O username é obrigatório.');
+    throw createUsernameError('Username is required.');
   }
 
   if (/\s/.test(normalized)) {
-    throw createUsernameError('O username não pode conter espaços.');
+    throw createUsernameError('Username cannot contain spaces.');
   }
 
   if (normalized.length < 3 || normalized.length > 20) {
-    throw createUsernameError('O username deve ter entre 3 e 20 caracteres.');
+    throw createUsernameError('Username must be between 3 and 20 characters.');
   }
 
   if (!USERNAME_REGEX.test(normalized)) {
-    throw createUsernameError('O username pode conter apenas letras, números, ponto (.) e underscore (_).');
+    throw createUsernameError('Username can contain only letters, numbers, periods (.), and underscores (_).');
   }
 
   const lettersCount = (normalized.match(/[A-Za-z]/g) || []).length;
@@ -38,15 +38,15 @@ export const validateUsername = (username, { required = true } = {}) => {
   }
 
   if (/^[0-9]+$/.test(normalized)) {
-    throw createUsernameError('O username não pode ser composto apenas por números.');
+    throw createUsernameError('Username cannot consist only of numbers.');
   }
 
   if (/^[._]+$/.test(normalized)) {
-    throw createUsernameError('O username não pode ser composto apenas por pontos e/ou underscores.');
+    throw createUsernameError('Username cannot consist only of periods and/or underscores.');
   }
 
   if (/^[0-9._]+$/.test(normalized)) {
-    throw createUsernameError('O username não pode ser composto apenas por números, pontos e underscores.');
+    throw createUsernameError('Username cannot consist only of numbers, periods, and underscores.');
   }
 
   return normalized;

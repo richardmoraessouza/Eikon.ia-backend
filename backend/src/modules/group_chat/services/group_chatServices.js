@@ -3,9 +3,11 @@ import { findDataCharacterByPublicId } from '../../characters/repositories/chara
 import { generateContent } from '../../chat/utils/geminiClient.js';
 
 const MAX_CHARACTERS = 3;
+const CHARACTER_EXCHANGE_CHANCE = 0.3;
 const MAX_SESSION_SECONDS = 8 * 60 * 60;
 const MIN_SESSION_SECONDS = 5;
 const CHARACTER_FIELD_LIMITS = {
+    gender: 50,
     description: 300,
     bio: 500,
     personality: 500,
@@ -17,6 +19,18 @@ const httpError = (status, message) => {
     const error = new Error(message);
     error.status = status;
     return error;
+};
+
+const normalizeGroupIdentifier = (id) => {
+    const identifier = String(id ?? '').trim();
+    if (/^\d+$/.test(identifier)) {
+        const numericId = Number(identifier);
+        if (Number.isInteger(numericId) && numericId > 0) return identifier;
+    } else if (/^[A-Za-z0-9_-]{21}$/.test(identifier)) {
+        return identifier;
+    }
+
+    throw httpError(400, 'Invalid group ID.');
 };
 
 const toTagArray = (tags) => {
@@ -33,14 +47,10 @@ const clean = (value, max) => String(value ?? '').trim().slice(0, max) || null;
 
 // Validate the group ID, load its data, and hide private groups from non-owners.
 export const getGroupChatByIdService = async (id, userId) => {
-    const groupId = Number(id);
-    if (!Number.isInteger(groupId) || groupId < 1) {
-        throw httpError(400, 'Identificador do grupo inválido.');
-    }
-
-    const group = await groupChatRepository.getGroupChatById(groupId);
+    const identifier = normalizeGroupIdentifier(id);
+    const group = await groupChatRepository.getGroupChatByIdentifier(identifier);
     if (!group || (group.is_private && Number(group.create_user) !== Number(userId))) {
-        throw httpError(404, 'Grupo não encontrado.');
+        throw httpError(404, 'Group not found.');
     }
 
     return group;
@@ -50,7 +60,7 @@ const normalizeProfileUserIds = (userId, viewerId) => {
     const normalizedUserId = Number(userId);
     const normalizedViewerId = Number(viewerId);
     if (!Number.isInteger(normalizedUserId) || normalizedUserId < 1) {
-        throw httpError(400, 'Identificador do usuário inválido.');
+        throw httpError(400, 'Invalid user ID.');
     }
 
     return {
@@ -88,7 +98,7 @@ export const deleteGroupChatMessageService = async (id, messageId, userId) => {
     const group = await getGroupChatByIdService(id, userId);
     const normalizedMessageId = Number(messageId);
     if (!Number.isInteger(normalizedMessageId) || normalizedMessageId < 1) {
-        throw httpError(400, 'Identificador da mensagem inválido.');
+        throw httpError(400, 'Invalid message ID.');
     }
 
     const deleted = await groupChatRepository.deleteGroupChatMessage(
@@ -96,9 +106,9 @@ export const deleteGroupChatMessageService = async (id, messageId, userId) => {
         normalizedMessageId,
         Number(userId)
     );
-    if (!deleted) throw httpError(404, 'Mensagem não encontrada.');
+    if (!deleted) throw httpError(404, 'Message not found.');
 
-    return { success: true, message: 'Mensagem excluída.' };
+    return { success: true, message: 'Message deleted.' };
 };
 
 export const toggleGroupChatMessagePinService = async (
@@ -110,10 +120,10 @@ export const toggleGroupChatMessagePinService = async (
     const group = await getGroupChatByIdService(id, userId);
     const normalizedMessageId = Number(messageId);
     if (!Number.isInteger(normalizedMessageId) || normalizedMessageId < 1) {
-        throw httpError(400, 'Identificador da mensagem inválido.');
+        throw httpError(400, 'Invalid message ID.');
     }
     if (typeof isPinned !== 'boolean') {
-        throw httpError(400, 'O estado de fixação deve ser verdadeiro ou falso.');
+        throw httpError(400, 'Pinned state must be true or false.');
     }
 
     const updated = await groupChatRepository.toggleGroupChatMessagePin(
@@ -122,7 +132,7 @@ export const toggleGroupChatMessagePinService = async (
         Number(userId),
         isPinned
     );
-    if (!updated) throw httpError(404, 'Mensagem não encontrada.');
+    if (!updated) throw httpError(404, 'Message not found.');
 
     return updated;
 };
@@ -146,41 +156,57 @@ export const getGroupConversationTimeService = async (id, userId) => {
     return groupChatRepository.getGroupConversationTime(Number(userId), group.id);
 };
 
+const shouldStartCharacterExchange = (characterCount, random = Math.random) =>
+    characterCount > 1 && random() < CHARACTER_EXCHANGE_CHANCE;
+
+const getCharacterReplyToId = (
+    interCharacterExchange,
+    replyIndex,
+    previousModelMessageId,
+    userMessageId
+) => interCharacterExchange && replyIndex > 0
+    ? previousModelMessageId
+    : userMessageId;
+
 // Give Gemini a fixed roster and clear turn-taking rules for a coherent group scene.
-const createGroupPrompt = (group) => {
+const createGroupPrompt = (group, interCharacterExchange = false) => {
     const characters = Array.isArray(group.personagens) ? group.personagens : [];
     const characterDescriptions = characters.map((character) => {
         const details = [
-            character.description ? `Descrição: ${character.description}` : null,
+            character.gender ? `Gender: ${character.gender}` : null,
+            character.description ? `Description: ${character.description}` : null,
             character.bio ? `Bio: ${character.bio}` : null,
-            character.personality ? `Personalidade: ${character.personality}` : null,
-            character.backstory ? `História / Backstory: ${character.backstory}` : null,
-            character.rules ? `Regras específicas: ${character.rules}` : null,
+            character.personality ? `Personality: ${character.personality}` : null,
+            character.backstory ? `Backstory: ${character.backstory}` : null,
+            character.rules ? `Specific rules: ${character.rules}` : null,
         ].filter(Boolean).join('. ');
-        return `- Nome exato: ${character.name}${details ? ` | ${details}` : ''}`;
+        return `- Exact name: ${character.name}${details ? ` | ${details}` : ''}`;
     }).join('\n');
 
     return [
-        `Você conduz a conversa do grupo "${group.name_group}" e interpreta somente os personagens configurados abaixo.`,
-        group.describe_group ? `Descrição: ${group.describe_group}` : '',
-        group.style_group ? `Estilo da conversa: ${group.style_group}` : '',
+        `You lead the group conversation "${group.name_group}" and portray only the characters configured below.`,
+        group.describe_group ? `Description: ${group.describe_group}` : '',
+        group.style_group ? `Conversation style: ${group.style_group}` : '',
         Array.isArray(group.tags_group) && group.tags_group.length
-            ? `Temas do grupo: ${group.tags_group.join(', ')}`
+            ? `Group themes: ${group.tags_group.join(', ')}`
             : '',
-        'Personagens do grupo:',
+        'Characters in the group:',
         characterDescriptions,
-        'Regras para interpretar o elenco e conduzir a conversa:',
-        '- Cada personagem mantém sua própria descrição, bio, personalidade, história, jeito de falar, opiniões e conhecimentos. Nunca misture duas personalidades.',
-        '- Escolha quem responde com base no que a pessoa disse, nas características dos personagens e no histórico; não use sempre o primeiro personagem nem faça rodízio mecânico.',
-        '- Se a pessoa chamar um personagem pelo nome ou fizer uma pergunta claramente dirigida a ele, esse personagem deve responder. Outros só entram se tiverem uma reação realmente útil.',
-        '- Normalmente responda com um ou dois personagens; deixe o elenco participar ao longo da conversa, mas não obrigue todos a falar em toda mensagem.',
-        '- Os personagens podem conversar entre si, reagir ao que outro disse, discordar, colaborar, fazer perguntas e dar continuidade a acontecimentos já iniciados, sem perder o foco na pessoa.',
-        '- Preserve a continuidade: não reinicie a cena, não contradiga fatos estabelecidos e não afirme que um personagem fez algo que não apareceu na conversa.',
-        '- Use a descrição, a bio, a personalidade, a história e as regras específicas como referência de cada personagem; o estilo do grupo define o ritmo e a forma geral da conversa.',
-        '- Responda no idioma usado pela pessoa. Não crie personagens, nomes, narradores ou falas atribuídas a alguém fora da lista.',
-        'Formato obrigatório da resposta (sem introdução nem conclusão fora das falas):',
+        'Rules for portraying the cast and leading the conversation:',
+        '- Each character keeps their own description, bio, personality, backstory, way of speaking, opinions, and knowledge. Never mix two personalities.',
+        '- Choose who responds based on what the person said, the characters’ traits, and the history; do not always use the first character or rotate mechanically.',
+        '- If the person calls a character by name or asks a question clearly directed to them, that character should respond.',
+        '- Characters can talk to one another, react to what someone said, disagree, collaborate, ask questions, and continue events already started without losing focus on the person.',
+        interCharacterExchange
+            ? '- For this turn, create a short exchange between two different characters: the first responds to the user, then the second directly reacts to or answers the first character. The second must not just give a separate reply to the user. Only these two characters should speak.'
+            : '- For this turn, have a character respond to the user. Another character may join only with an independently useful reaction; do not make the characters converse with one another.',
+        '- Never put another character’s name or dialogue inside the current character’s message. Give each speaker a separate block joined with ||.',
+        '- Preserve continuity: do not restart the scene, contradict established facts, or claim a character did something that did not appear in the conversation.',
+        '- Use each character’s description, bio, personality, backstory, and specific rules as references; the group style defines the pace and overall form of the conversation.',
+        '- Respond in the language used by the person. Do not create characters, names, narrators, or dialogue attributed to anyone outside the list.',
+        'Required response format (with no introduction or conclusion outside the dialogue):',
         '[NOME EXATO DO PERSONAGEM]: fala ou ação natural do personagem',
-        'Para mais de uma fala, separe cada bloco com ||, repetindo o formato e o nome exato. Não escreva várias falas sem identificação.',
+        'For more than one line of dialogue, separate each block with ||, repeating the format and exact name. Do not write multiple lines without identification.',
     ].filter(Boolean).join('\n');
 };
 
@@ -198,6 +224,7 @@ const parseGroupReplies = (response, characters) => {
         String(character.name),
     ]));
     const chunks = response
+        .replace(/\s*(\[[^\]]+\]\s*:)/g, '\n$1')
         .split(/\s*\|\|\s*|\r?\n(?=\s*(?:[-*]\s*)?\[[^\]]+\]\s*:)/)
         .map((chunk) => chunk.trim())
         .filter(Boolean);
@@ -222,7 +249,7 @@ const parseGroupReplies = (response, characters) => {
     }
 
     if (parsed.length === 0) {
-        throw new Error('A IA não identificou uma fala válida de um personagem configurado no grupo.');
+        throw new Error('The AI did not identify a valid line from a character configured in the group.');
     }
 
     return parsed;
@@ -237,7 +264,7 @@ const extractGroupResponseText = (result) => {
         result?.candidates?.[0]?.content?.parts?.[0]?.text;
 
     if (typeof response !== 'string' || !response.trim()) {
-        throw new Error('A IA não retornou uma resposta válida para o grupo.');
+        throw new Error('The AI did not return a valid response for the group.');
     }
 
     return response.trim();
@@ -245,6 +272,7 @@ const extractGroupResponseText = (result) => {
 
 const populateCharacterFromSource = (groupCharacter, sourceCharacter) => {
     const sourceFields = {
+        gender: sourceCharacter.genero,
         description: sourceCharacter.descricao,
         bio: sourceCharacter.bio,
         personality: sourceCharacter.personalidade,
@@ -269,39 +297,40 @@ export const sendGroupChatMessageService = async (id, userId, message, replyToId
     const group = await getGroupChatByIdService(id, userId);
     const normalizedText = typeof message === 'string' ? message.trim() : '';
 
-    if (!normalizedText) throw httpError(400, 'A mensagem não pode ser vazia.');
-    if (normalizedText.length > 4000) throw httpError(400, 'A mensagem ultrapassa o limite de 4000 caracteres.');
+    if (!normalizedText) throw httpError(400, 'Message cannot be empty.');
+    if (normalizedText.length > 4000) throw httpError(400, 'Message exceeds the 4000-character limit.');
 
     const normalizedReplyToId = replyToId === null || replyToId === undefined
         ? null
         : Number(replyToId);
     if (normalizedReplyToId !== null
         && (!Number.isInteger(normalizedReplyToId) || normalizedReplyToId < 1)) {
-        throw httpError(400, 'Mensagem citada inválida.');
+        throw httpError(400, 'Invalid quoted message.');
     }
     if (normalizedReplyToId !== null
         && !await groupChatRepository.getGroupChatMessageById(group.id, normalizedReplyToId)) {
-        throw httpError(400, 'Mensagem citada não encontrada.');
+        throw httpError(400, 'Quoted message not found.');
     }
 
     const characters = Array.isArray(group.personagens) ? group.personagens : [];
-    if (characters.length === 0) throw httpError(400, 'Este grupo ainda não tem personagens configurados.');
+    if (characters.length === 0) throw httpError(400, 'This group has no configured characters yet.');
 
+    const interCharacterExchange = shouldStartCharacterExchange(characters.length);
     const history = await groupChatRepository.getGroupChatMessages(group.id, 20);
     const contents = [
         {
             role: 'model',
-            parts: [{ text: createGroupPrompt(group) }],
+            parts: [{ text: createGroupPrompt(group, interCharacterExchange) }],
         },
         ...history.map((entry) => ({
             role: entry.role === 'model' ? 'model' : 'user',
             parts: [{
                 text: entry.role === 'model'
                     ? `[${entry.sender_name || characters[0].name}]: ${entry.content}`
-                    : `[Pessoa usuária]: ${entry.content}`,
+                    : `[User]: ${entry.content}`,
             }],
         })),
-        { role: 'user', parts: [{ text: `[Pessoa usuária]: ${normalizedText}` }] },
+        { role: 'user', parts: [{ text: `[User]: ${normalizedText}` }] },
     ];
 
     const response = extractGroupResponseText(await generateContent(contents));
@@ -309,7 +338,7 @@ export const sendGroupChatMessageService = async (id, userId, message, replyToId
     try {
         replies = parseGroupReplies(response, characters);
     } catch (error) {
-        if (error.message !== 'A IA não identificou uma fala válida de um personagem configurado no grupo.') {
+        if (error.message !== 'The AI did not identify a valid line from a character configured in the group.') {
             throw error;
         }
 
@@ -320,8 +349,8 @@ export const sendGroupChatMessageService = async (id, userId, message, replyToId
                 role: 'user',
                 parts: [{
                     text: `Reformate a resposta anterior. Use somente estes nomes exatos: ${characters.map((character) => character.name).join(', ')}. ` +
-                        'Atribua cada fala ao personagem correto, não invente falas novas e use [NOME EXATO]: fala. ' +
-                        'Separe falas diferentes com ||. Não inclua texto fora desse formato.',
+                        'Attribute each line to the correct character, do not invent new lines, and use [NOME EXATO]: dialogue. ' +
+                        'Separate different lines with ||. Do not include text outside this format.',
                 }],
             },
         ]));
@@ -337,17 +366,24 @@ export const sendGroupChatMessageService = async (id, userId, message, replyToId
         normalizedReplyToId
     );
     const modelMessages = [];
+    let previousModelMessageId = userMessage.id;
 
-    for (const reply of replies) {
+    for (const [index, reply] of replies.entries()) {
         const saved = await groupChatRepository.createGroupChatMessage(
             group.id,
             Number(userId),
             'model',
             reply.content,
             reply.senderName,
-            userMessage.id
+            getCharacterReplyToId(
+                interCharacterExchange,
+                index,
+                previousModelMessageId,
+                userMessage.id
+            )
         );
         modelMessages.push(saved);
+        previousModelMessageId = saved.id;
     }
 
     return { userMessage, replies: modelMessages, success: true };
@@ -359,19 +395,20 @@ export const createGroupChatService = async (data, userId) => {
     const name_group = clean(data.name_group, 60);
     const personagens = Array.isArray(data.personagens) ? data.personagens : [];
 
-    if (!name_group) throw httpError(400, 'O nome do grupo é obrigatório.');
-    if (!create_user) throw httpError(400, 'Usuário não identificado.');
+    if (!name_group) throw httpError(400, 'Group name is required.');
+    if (!create_user) throw httpError(400, 'User not identified.');
     if (data.is_private !== undefined && typeof data.is_private !== 'boolean') {
-        throw httpError(400, 'A privacidade do grupo deve ser privada ou pública.');
+        throw httpError(400, 'Group privacy must be private or public.');
     }
     if (personagens.length < 1 || personagens.length > MAX_CHARACTERS) {
-        throw httpError(400, `O grupo precisa ter de 1 a ${MAX_CHARACTERS} personagens.`);
+        throw httpError(400, `The group must have between 1 and ${MAX_CHARACTERS} characters.`);
     }
 
     const cleanCharacters = personagens.map((p) => {
         const sourceCharacterPublicId = clean(p.source_character_public_id, 100);
         return {
             name: clean(p.name, 30),
+            gender: clean(p.gender, CHARACTER_FIELD_LIMITS.gender),
             description: clean(p.description, CHARACTER_FIELD_LIMITS.description),
             bio: clean(p.bio, CHARACTER_FIELD_LIMITS.bio),
             personality: clean(p.personality, CHARACTER_FIELD_LIMITS.personality),
@@ -385,7 +422,7 @@ export const createGroupChatService = async (data, userId) => {
     });
 
     if (cleanCharacters.some((p) => !p.name)) {
-        throw httpError(400, 'Todos os personagens precisam de nome.');
+        throw httpError(400, 'Every character needs a name.');
     }
 
     for (const character of cleanCharacters) {
@@ -393,7 +430,7 @@ export const createGroupChatService = async (data, userId) => {
 
         const sourceCharacter = await findDataCharacterByPublicId(character.source_character_public_id);
         if (!sourceCharacter || Number(sourceCharacter.usuario_id) !== Number(create_user)) {
-            throw httpError(400, 'Personagem selecionado não encontrado na sua conta.');
+            throw httpError(400, 'Selected character not found in your account.');
         }
 
         Object.assign(character, populateCharacterFromSource(character, sourceCharacter));
@@ -401,7 +438,7 @@ export const createGroupChatService = async (data, userId) => {
 
     const names = cleanCharacters.map((p) => p.name.toLowerCase());
     if (new Set(names).size !== names.length) {
-        throw httpError(400, 'Os personagens não podem ter nomes repetidos.');
+        throw httpError(400, 'Characters cannot have repeated names.');
     }
 
     return groupChatRepository.createGroupChat({
@@ -417,21 +454,17 @@ export const createGroupChatService = async (data, userId) => {
 };
 
 const getOwnedGroupForManagement = async (id, userId) => {
-    const groupId = Number(id);
     const ownerId = Number(userId);
-    if (!Number.isInteger(groupId) || groupId < 1) {
-        throw httpError(400, 'Identificador do grupo inválido.');
-    }
     if (!Number.isInteger(ownerId) || ownerId < 1) {
-        throw httpError(401, 'Usuário não identificado.');
+        throw httpError(401, 'User not identified.');
     }
 
-    const group = await groupChatRepository.getGroupChatById(groupId);
+    const group = await groupChatRepository.getGroupChatByIdentifier(normalizeGroupIdentifier(id));
     if (!group || Number(group.create_user) !== ownerId) {
-        throw httpError(404, 'Grupo não encontrado.');
+        throw httpError(404, 'Group not found.');
     }
 
-    return { group, groupId, ownerId };
+    return { group, groupId: group.id, ownerId };
 };
 
 const normalizeGroupUpdate = async (data, userId, existingGroup) => {
@@ -443,18 +476,19 @@ const normalizeGroupUpdate = async (data, userId, existingGroup) => {
     const name_group = clean(mergedData.name_group, 60);
     const personagens = Array.isArray(mergedData.personagens) ? mergedData.personagens : [];
 
-    if (!name_group) throw httpError(400, 'O nome do grupo é obrigatório.');
+    if (!name_group) throw httpError(400, 'Group name is required.');
     if (typeof mergedData.is_private !== 'boolean') {
-        throw httpError(400, 'A privacidade do grupo deve ser privada ou pública.');
+        throw httpError(400, 'Group privacy must be private or public.');
     }
     if (personagens.length < 1 || personagens.length > MAX_CHARACTERS) {
-        throw httpError(400, `O grupo precisa ter de 1 a ${MAX_CHARACTERS} personagens.`);
+        throw httpError(400, `The group must have between 1 and ${MAX_CHARACTERS} characters.`);
     }
 
     const cleanCharacters = personagens.map((character) => {
         const sourceCharacterPublicId = clean(character.source_character_public_id, 100);
         return {
             name: clean(character.name, 30),
+            gender: clean(character.gender, CHARACTER_FIELD_LIMITS.gender),
             description: clean(character.description, CHARACTER_FIELD_LIMITS.description),
             bio: clean(character.bio, CHARACTER_FIELD_LIMITS.bio),
             personality: clean(character.personality, CHARACTER_FIELD_LIMITS.personality),
@@ -468,7 +502,7 @@ const normalizeGroupUpdate = async (data, userId, existingGroup) => {
     });
 
     if (cleanCharacters.some((character) => !character.name)) {
-        throw httpError(400, 'Todos os personagens precisam de nome.');
+        throw httpError(400, 'Every character needs a name.');
     }
 
     const existingSourceIds = new Set(
@@ -483,7 +517,7 @@ const normalizeGroupUpdate = async (data, userId, existingGroup) => {
 
         const sourceCharacter = await findDataCharacterByPublicId(character.source_character_public_id);
         if (!sourceCharacter || Number(sourceCharacter.usuario_id) !== Number(userId)) {
-            throw httpError(400, 'Personagem selecionado não encontrado na sua conta.');
+            throw httpError(400, 'Selected character not found in your account.');
         }
 
         Object.assign(character, populateCharacterFromSource(character, sourceCharacter));
@@ -491,7 +525,7 @@ const normalizeGroupUpdate = async (data, userId, existingGroup) => {
 
     const names = cleanCharacters.map((character) => character.name.toLowerCase());
     if (new Set(names).size !== names.length) {
-        throw httpError(400, 'Os personagens não podem ter nomes repetidos.');
+        throw httpError(400, 'Characters cannot have repeated names.');
     }
 
     return {
@@ -510,24 +544,24 @@ export const updateGroupChatService = async (id, data, userId) => {
     const { group, groupId, ownerId } = await getOwnedGroupForManagement(id, userId);
     const normalizedGroup = await normalizeGroupUpdate(data ?? {}, ownerId, group);
     const updatedGroup = await groupChatRepository.updateGroupChat(groupId, ownerId, normalizedGroup);
-    if (!updatedGroup) throw httpError(404, 'Grupo não encontrado.');
+    if (!updatedGroup) throw httpError(404, 'Group not found.');
     return updatedGroup;
 };
 
 export const updateGroupChatVisibilityService = async (id, isPrivate, userId) => {
     if (typeof isPrivate !== 'boolean') {
-        throw httpError(400, 'A privacidade do grupo deve ser privada ou pública.');
+        throw httpError(400, 'Group privacy must be private or public.');
     }
     const { groupId, ownerId } = await getOwnedGroupForManagement(id, userId);
     const updatedGroup = await groupChatRepository.updateGroupChatVisibility(groupId, ownerId, isPrivate);
-    if (!updatedGroup) throw httpError(404, 'Grupo não encontrado.');
+    if (!updatedGroup) throw httpError(404, 'Group not found.');
     return updatedGroup;
 };
 
 export const deleteGroupChatService = async (id, userId) => {
     const { groupId, ownerId } = await getOwnedGroupForManagement(id, userId);
     const deleted = await groupChatRepository.deleteGroupChat(groupId, ownerId);
-    if (!deleted) throw httpError(404, 'Grupo não encontrado.');
+    if (!deleted) throw httpError(404, 'Group not found.');
 };
 
 export const _groupChatInternals = {
@@ -536,4 +570,7 @@ export const _groupChatInternals = {
     normalizeCharacterName,
     parseGroupReplies,
     populateCharacterFromSource,
+    normalizeGroupIdentifier,
+    shouldStartCharacterExchange,
+    getCharacterReplyToId,
 };

@@ -9,7 +9,7 @@ const ALLOWED_ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
 
 export const verifyGoogleCredential = async (credential) => {
   if (!credential || typeof credential !== 'string' || credential.trim() === '') {
-    const error = new Error('Credential do Google é obrigatório');
+    const error = new Error('Google credential is required');
     error.statusCode = 401;
     throw error;
   }
@@ -22,32 +22,32 @@ export const verifyGoogleCredential = async (credential) => {
 
     const payload = ticket.getPayload();
     if (!payload) {
-      const error = new Error('Credential do Google inválido');
+      const error = new Error('Invalid Google credential');
       error.statusCode = 401;
       throw error;
     }
 
     if (payload.aud !== GOOGLE_CLIENT_ID) {
-      const error = new Error('Credential do Google inválido');
+      const error = new Error('Invalid Google credential');
       error.statusCode = 401;
       throw error;
     }
 
     if (!payload.email || !payload.email_verified) {
-      const error = new Error('Email do Google não verificado');
+      const error = new Error('Google email is not verified');
       error.statusCode = 401;
       throw error;
     }
 
     if (!payload.iss || !ALLOWED_ISSUERS.includes(payload.iss)) {
-      const error = new Error('Credential do Google inválido');
+      const error = new Error('Invalid Google credential');
       error.statusCode = 401;
       throw error;
     }
 
     return payload;
   } catch (err) {
-    const error = new Error('Credential do Google inválido');
+    const error = new Error('Invalid Google credential');
     error.statusCode = 401;
     throw error;
   }

@@ -6,14 +6,14 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-dotenv.config({ path: path.resolve(__dirname, '../../.env.local') });
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
 const supabaseBucket = process.env.SUPABASE_BUCKET || 'eikonBase';
 
 if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('As variáveis SUPABASE_URL e SUPABASE_ANON_KEY devem estar definidas no ambiente.');
+  throw new Error('The SUPABASE_URL and SUPABASE_ANON_KEY environment variables must be set.');
 }
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
@@ -56,7 +56,7 @@ export const removeMidia = async (pathToRemove) => {
 
 export const uploadMidia = async (file, tipo = 'usuario') => {
   if (!file) {
-    throw new Error('Arquivo inválido.');
+    throw new Error('Invalid file.');
   }
 
   const path = buildStorageFileName(file.name, tipo);
@@ -67,7 +67,7 @@ export const uploadMidia = async (file, tipo = 'usuario') => {
   });
 
   if (error) {
-    throw new Error(`Falha no upload para o Supabase Storage: ${error.message}`);
+    throw new Error(`Failed to upload to Supabase Storage: ${error.message}`);
   }
 
   const { data: publicUrlData } = supabase.storage.from(supabaseBucket).getPublicUrl(path);

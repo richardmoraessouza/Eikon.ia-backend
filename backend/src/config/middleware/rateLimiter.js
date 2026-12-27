@@ -1,5 +1,5 @@
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
-import { RATE_LIMITER_RULES } from '../rules/rateLimiterRules.js';
+import { RATE_LIMITER_RULES } from '../../rules/rateLimiterRules.js';
 
 // ✅ MELHORADO: Rate limit por user ID (mais seguro que IP)
 const keyGeneratorByUser = (req, res) => {

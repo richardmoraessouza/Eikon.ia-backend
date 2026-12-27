@@ -30,15 +30,15 @@ export const validateCreateUserData = (data) => {
   const { gmail, nome } = data;
 
   if (!gmail || gmail.trim().length < AUTH_RULES.MIN_GMAIL_LENGTH) {
-    return { valid: false, error: 'Gmail inválido' };
+    return { valid: false, error: 'Invalid Gmail address' };
   }
 
   if (!nome || nome.trim().length < AUTH_RULES.MIN_NAME_LENGTH) {
-    return { valid: false, error: 'Nome inválido' };
+    return { valid: false, error: 'Invalid name' };
   }
 
   if (!gmail.includes('@')) {
-    return { valid: false, error: 'Gmail deve ser um endereço válido' };
+    return { valid: false, error: 'Gmail must be a valid address' };
   }
 
   return { valid: true };
@@ -49,7 +49,7 @@ export const validateCreateUserData = (data) => {
  */
 export const validateLoginData = (gmail) => {
   if (!gmail || gmail.trim().length < AUTH_RULES.MIN_GMAIL_LENGTH) {
-    return { valid: false, error: 'Gmail inválido' };
+    return { valid: false, error: 'Invalid Gmail address' };
   }
 
   return { valid: true };

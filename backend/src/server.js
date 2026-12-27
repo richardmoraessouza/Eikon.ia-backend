@@ -1,3 +1,4 @@
+import "./loadEnv.js";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -19,7 +20,7 @@ import ratingsRouter from "./modules/ratings/routes/ratingsRouter.js";
 import { initializeRedis, getRedisClient } from "./config/redis.js";
 import { initializeDatabase } from "./config/db.js";
 import cookieRouter from "./modules/cookies/routes/cookieRouter.js";
-import { sanitizeCookieHeaders } from "./middleware/cookieConsent.js";
+import { sanitizeCookieHeaders } from "./config/middleware/cookieConsent.js";
 import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./swagger.js";
 dotenv.config();
@@ -87,7 +88,7 @@ app.use(cors({
       callback(null, true);
     } else {
       console.warn(`⚠️ CORS rejeitado para origem: ${origin}`);
-      callback(new Error('CORS não permitido para esta origem'));
+      callback(new Error('CORS is not allowed for this origin'));
     }
   },
   credentials: true,
@@ -140,7 +141,9 @@ app.use(helmet({
 const redisClient = getRedisClient();
 
 app.use(session({
-  store: new RedisStore({ client: redisClient }),
+  store: process.env.NODE_ENV === 'production'
+    ? new RedisStore({ client: redisClient })
+    : new session.MemoryStore(),
   secret: sessionSecret,
   resave: false,
   saveUninitialized: false,
@@ -243,7 +246,8 @@ async function startServer() {
       const environment = process.env.NODE_ENV || 'development';
       console.log(`✅ Servidor rodando em http://localhost:${PORT}`);
       console.log(`📍 Ambiente: ${environment}`);
-      console.log(`🔒 Segurança: Helmet.js ativado, CSRF protegido, Session com Redis`);
+      const sessionMode = process.env.NODE_ENV === 'production' ? 'Redis' : 'memória';
+      console.log(`🔒 Segurança: Helmet.js ativado, CSRF protegido, Session em ${sessionMode}`);
       console.log(`✅ CORS configurado para: ${allowedOrigins.join(', ')}`);
       
       if (environment === 'production') {

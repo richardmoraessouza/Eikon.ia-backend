@@ -2,15 +2,15 @@
  * @swagger
  * tags:
  *   name: Social
- *   description: Likes, favoritos e relacionamentos entre usuários.
+ *   description: Likes, favorites, and relationships between users.
  */
 
 /**
  * @swagger
  * /social/favorites/{usuario_id}/{personagem_id}:
  *   post:
- *     summary: Adiciona ou remove um personagem dos favoritos
- *     description: O usuário informado no caminho deve corresponder ao usuário autenticado.
+ *     summary: Add or remove a character from favorites
+ *     description: The user specified in the path must match the authenticated user.
  *     tags: [Social]
  *     security:
  *       - bearerAuth: []
@@ -23,11 +23,11 @@
  *       - in: path
  *         name: personagem_id
  *         required: true
- *         description: ID interno ou public_id do personagem.
+ *         description: Internal character ID or public_id.
  *         schema: { type: string, minLength: 1 }
  *     responses:
  *       '201':
- *         description: Personagem adicionado aos favoritos.
+ *         description: Character added to favorites.
  *         content:
  *           application/json:
  *             schema:
@@ -37,7 +37,7 @@
  *                 favorited: { type: boolean, example: true }
  *                 message: { type: string, example: Favorite added }
  *       '200':
- *         description: Personagem removido dos favoritos.
+ *         description: Character removed from favorites.
  *         content:
  *           application/json:
  *             schema:
@@ -57,8 +57,8 @@
  * @swagger
  * /social/favorites-by-user/{usuario_id}:
  *   get:
- *     summary: Lista os personagens favoritos de um usuário
- *     description: Visitantes veem somente personagens públicos; o dono pode ver também personagens privados. A preferência hide_favorite_character oculta toda a lista de terceiros.
+ *     summary: List a user's favorite characters
+ *     description: Visitors see only public characters; the owner can also see private characters. The hide_favorite_character preference hides the entire list from third parties.
  *     tags: [Social]
  *     security:
  *       - bearerAuth: []
@@ -71,7 +71,7 @@
  *         schema: { type: integer, minimum: 1 }
  *     responses:
  *       '200':
- *         description: Lista de favoritos visíveis ao solicitante.
+ *         description: Favorite list visible to the requester.
  *         content:
  *           application/json:
  *             schema:
@@ -80,7 +80,7 @@
  *                 type: object
  *                 properties:
  *                   public_id: { type: string, example: ch_123 }
- *                   nome: { type: string, example: Personagem }
+ *                   nome: { type: string, example: Character }
  *                   fotoia: { type: string, nullable: true }
  *                   bio: { type: string, nullable: true }
  *                   usuario_id: { type: integer, nullable: true }
@@ -92,8 +92,8 @@
  * @swagger
  * /social/toggle-like/{usuario_id}/{personagem_id}:
  *   post:
- *     summary: Adiciona ou remove um like de um personagem
- *     description: O usuário informado no caminho deve corresponder ao usuário autenticado.
+ *     summary: Add or remove a like from a character
+ *     description: The user specified in the path must match the authenticated user.
  *     tags: [Social]
  *     security:
  *       - bearerAuth: []
@@ -106,11 +106,11 @@
  *       - in: path
  *         name: personagem_id
  *         required: true
- *         description: ID interno ou public_id do personagem.
+ *         description: Internal character ID or public_id.
  *         schema: { type: string, minLength: 1 }
  *     responses:
  *       '201':
- *         description: Like adicionado.
+ *         description: Like added.
  *         content:
  *           application/json:
  *             schema:
@@ -119,7 +119,7 @@
  *                 liked: { type: boolean, example: true }
  *                 message: { type: string, example: Like added }
  *       '200':
- *         description: Like removido.
+ *         description: Like removed.
  *         content:
  *           application/json:
  *             schema:
@@ -138,17 +138,17 @@
  * @swagger
  * /social/likes-quantity/{personagem_id}:
  *   get:
- *     summary: Retorna a quantidade de likes de um personagem
+ *     summary: Return the number of likes for a character
  *     tags: [Social]
  *     parameters:
  *       - in: path
  *         name: personagem_id
  *         required: true
- *         description: ID interno ou public_id do personagem.
+ *         description: Internal character ID or public_id.
  *         schema: { type: string, minLength: 1 }
  *     responses:
  *       '200':
- *         description: Quantidade de likes (zero se o personagem não existir).
+ *         description: Number of likes (zero if the character does not exist).
  *         content:
  *           application/json:
  *             schema:
@@ -165,8 +165,8 @@
  * @swagger
  * /social/likes-by-user/{usuario_id}:
  *   get:
- *     summary: Lista os personagens curtidos pelo usuário autenticado
- *     description: O usuário informado no caminho deve corresponder ao usuário autenticado.
+ *     summary: List characters liked by the authenticated user
+ *     description: The user specified in the path must match the authenticated user.
  *     tags: [Social]
  *     security:
  *       - bearerAuth: []
@@ -178,7 +178,7 @@
  *         schema: { type: integer, minimum: 1 }
  *     responses:
  *       '200':
- *         description: Lista de public_id dos personagens curtidos.
+ *         description: List of public_id values for liked characters.
  *         content:
  *           application/json:
  *             schema:
@@ -194,7 +194,7 @@
  * @swagger
  * /social/follow:
  *   post:
- *     summary: Segue outro usuário
+ *     summary: Follow another user
  *     tags: [Social]
  *     security:
  *       - bearerAuth: []
@@ -207,11 +207,11 @@
  *             type: object
  *             required: [seguido_id]
  *             properties:
- *               seguido_id: { type: integer, minimum: 1, description: ID do usuário a seguir. }
+ *               seguido_id: { type: integer, minimum: 1, description: ID of the user to follow. }
  *           example: { seguido_id: 5 }
  *     responses:
  *       '201':
- *         description: Relação de seguimento criada (ou já existente).
+ *         description: Follow relationship created (or already existing).
  *         content:
  *           application/json:
  *             schema:
@@ -228,7 +228,7 @@
  * @swagger
  * /social/unfollow:
  *   delete:
- *     summary: Deixa de seguir outro usuário
+ *     summary: Unfollow another user
  *     tags: [Social]
  *     security:
  *       - bearerAuth: []
@@ -241,11 +241,11 @@
  *             type: object
  *             required: [seguido_id]
  *             properties:
- *               seguido_id: { type: integer, minimum: 1, description: ID do usuário a deixar de seguir. }
+ *               seguido_id: { type: integer, minimum: 1, description: ID of the user to unfollow. }
  *           example: { seguido_id: 5 }
  *     responses:
  *       '200':
- *         description: Relação de seguimento removida (ou já inexistente).
+ *         description: Follow relationship removed (or already nonexistent).
  *         content:
  *           application/json:
  *             schema:
@@ -262,7 +262,7 @@
  * @swagger
  * /social/users/{id}/followers:
  *   get:
- *     summary: Lista os seguidores de um usuário
+ *     summary: List a user's followers
  *     tags: [Social]
  *     parameters:
  *       - in: path
@@ -271,7 +271,7 @@
  *         schema: { type: integer, minimum: 1 }
  *     responses:
  *       '200':
- *         description: Lista de usuários que seguem o usuário informado.
+ *         description: List of users following the specified user.
  *         content:
  *           application/json:
  *             schema:
@@ -292,7 +292,7 @@
  * @swagger
  * /social/users/{id}/following:
  *   get:
- *     summary: Lista quem um usuário está seguindo
+ *     summary: List who a user is following
  *     tags: [Social]
  *     parameters:
  *       - in: path
@@ -301,7 +301,7 @@
  *         schema: { type: integer, minimum: 1 }
  *     responses:
  *       '200':
- *         description: Lista de usuários seguidos pelo usuário informado.
+ *         description: List of users followed by the specified user.
  *         content:
  *           application/json:
  *             schema:

@@ -19,7 +19,7 @@ export const requireAnalyticsConsent = (req, res, next) => {
   } catch (error) {
     console.error('❌ Erro ao validar consentimento de analytics:', error);
     res.status(400).json({
-      erro: 'Erro ao validar consentimento',
+      erro: 'Error validating consent',
     });
   }
 };

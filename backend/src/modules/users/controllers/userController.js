@@ -86,7 +86,7 @@ export const editProfile = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: "Perfil atualizado com sucesso!",
+      message: "Profile updated successfully!",
       usuario_atualizado: updateProfile
     });
 
@@ -180,15 +180,15 @@ export const updateFrame = async (req, res) => {
     console.error('Error updating frame:', err);
 
     if (err.message === 'FRAME_INVALIDA') {
-      return res.status(400).json({ error: 'Frame inválida.' });
+      return res.status(400).json({ error: 'Invalid frame.' });
     }
 
     if (err.message === 'FRAME_BLOQUEADA') {
-      return res.status(403).json({ error: 'Frame bloqueada para o seu nível.' });
+      return res.status(403).json({ error: 'Frame locked for your level.' });
     }
 
     if (err.message === 'USUARIO_NAO_ENCONTRADO') {
-      return res.status(404).json({ error: 'Usuário não encontrado.' });
+      return res.status(404).json({ error: 'User not found.' });
     }
 
     return res.status(500).json({ error: 'Internal server error' });

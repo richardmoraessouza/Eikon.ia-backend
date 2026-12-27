@@ -3,8 +3,8 @@ import { updateCharacter, search, getDataCharacter, getDataCharacterByPublicId, 
         createCharacterHandler, handleSaveRecentCharacter,
         handleGetRecentCharacters, getCharacterProfile, countCharacterView, countCharacterViewByPublicId,
         getExploreCharacters, updateCharacterVisibilityHandler, deleteCharacterHandler } from "../controllers/characterController.js";
-import { verifyToken } from "../../../middleware/verifyToken.js";
-import { optionalVerifyToken } from "../../../middleware/optionalVerifyToken.js";
+import { verifyToken } from "../../../config/middleware/verifyToken.js";
+import { optionalVerifyToken } from "../../../config/middleware/optionalVerifyToken.js";
 import { 
   validateCharacterId, 
   validateUsuarioId,
@@ -14,7 +14,7 @@ import {
   validateRecentCharacter,
   validatePublicId,
   validateCharacterVisibility
-} from "../../../middleware/inputValidators.js";
+} from "../../../config/middleware/inputValidators.js";
 
 const router = Router();
 

@@ -21,7 +21,7 @@ export const toggleFavoritesService = async (
   if (!resolvedPersonagemId) {
     return {
       status: 404,
-      error: 'Personagem não encontrado'
+      error: 'Character not found'
     };
   }
 

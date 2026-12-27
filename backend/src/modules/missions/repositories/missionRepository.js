@@ -13,8 +13,8 @@ function makeMission(usuarioId, index) {
     coletada_em: null,
     data_atribuida: new Date().toISOString(),
     tipo: 'daily',
-    titulo: `Missão diária ${index + 1}`,
-    descricao: `Complete ${objetivo} ações para concluir esta missão.`,
+    titulo: `Daily mission ${index + 1}`,
+    descricao: `Complete ${objetivo} actions to finish this mission.`,
     objetivo,
     xp: 10 * objetivo,
   };

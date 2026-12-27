@@ -4,8 +4,8 @@ import { getUserById, getNameUser, getOtherUser,
         getLevelUser, getFrameUnlocks,
         getXpUser
        } from "../controllers/userController.js";
-import { verifyToken } from "../../../middleware/verifyToken.js";
-import { validateUserIdParam, validateUsuarioId } from "../../../middleware/inputValidators.js";
+import { verifyToken } from "../../../config/middleware/verifyToken.js";
+import { validateUserIdParam, validateUsuarioId } from "../../../config/middleware/inputValidators.js";
 
 const router = Router();
 

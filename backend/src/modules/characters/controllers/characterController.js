@@ -147,7 +147,6 @@ export const updateCharacter = async (req, res) => {
       'personalidade',
       'regras',
       'historia',
-      'aparencia',
       'gostos',
       'desgostos',
       'objetivos',
@@ -157,11 +156,11 @@ export const updateCharacter = async (req, res) => {
     ].some((field) => typeof body[field] === 'string' && body[field].trim() !== '');
 
     if (isQuickMode && hasDetailedFields) {
-      return res.status(400).json({ error: 'O modo rápido e o modo detalhado não podem ser enviados juntos.' });
+      return res.status(400).json({ error: 'Quick mode and detailed mode cannot be submitted together.' });
     }
 
     if (!isQuickMode && hasQuickFields) {
-      return res.status(400).json({ error: 'O modo rápido e o modo detalhado não podem ser enviados juntos.' });
+      return res.status(400).json({ error: 'Quick mode and detailed mode cannot be submitted together.' });
     }
 
     const characterData = body;
@@ -194,7 +193,6 @@ export const createCharacterHandler = async (req, res) => {
       'personalidade',
       'regras',
       'historia',
-      'aparencia',
       'gostos',
       'desgostos',
       'objetivos',
@@ -204,11 +202,11 @@ export const createCharacterHandler = async (req, res) => {
     ].some((field) => typeof body[field] === 'string' && body[field].trim() !== '');
 
     if (isQuickMode && hasDetailedFields) {
-      return res.status(400).json({ error: 'O modo rápido e o modo detalhado não podem ser enviados juntos.' });
+      return res.status(400).json({ error: 'Quick mode and detailed mode cannot be submitted together.' });
     }
 
     if (!isQuickMode && hasQuickFields) {
-      return res.status(400).json({ error: 'O modo rápido e o modo detalhado não podem ser enviados juntos.' });
+      return res.status(400).json({ error: 'Quick mode and detailed mode cannot be submitted together.' });
     }
 
     const characterData = { ...body, usuario_id: authenticatedUserId };

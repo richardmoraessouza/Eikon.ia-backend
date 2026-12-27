@@ -23,7 +23,7 @@ export const handleValidationErrors = (req, res, next) => {
   if (!errors.isEmpty()) {
     return res.status(400).json({
       success: false,
-      error: 'Validação falhou',
+      error: 'Validation failed',
       details: errors.array().map(e => ({
         field: e.param,
         message: e.msg,
@@ -42,27 +42,27 @@ export const validateRegister = [
   body('credential')
     .trim()
     .notEmpty()
-    .withMessage('Credential do Google é obrigatório'),
+    .withMessage('Google credential is required'),
   
   body('nome')
     .trim()
     .notEmpty()
-    .withMessage('Nome é obrigatório')
+    .withMessage('Name is required')
     .isLength({ min: 1, max: 100 })
-    .withMessage('Nome deve ter entre 1 e 100 caracteres')
+    .withMessage('Name must be between 1 and 100 characters')
     .customSanitizer(value => sanitizeText(value))  // ✅ Remove HTML/scripts
     .matches(/^[\p{L} -]+$/u)
-    .withMessage('Nome contém caracteres inválidos'),
+    .withMessage('Name contains invalid characters'),
   
   body('username')
     .trim()
     .notEmpty()
-    .withMessage('Username é obrigatório')
+    .withMessage('Username is required')
     .isLength({ min: 3, max: 20 })
-    .withMessage('Username deve ter entre 3 e 20 caracteres')
+    .withMessage('Username must be between 3 and 20 characters')
     .customSanitizer(value => sanitizeText(value))
     .matches(/^[a-zA-Z0-9._]+$/)
-    .withMessage('Username contém caracteres inválidos'),
+    .withMessage('Username contains invalid characters'),
 
   body('imgPerfil')
     .optional()
@@ -73,7 +73,7 @@ export const validateRegister = [
       const isHttpsUrl = /^https:\/\/.+/.test(value);
       const isDataUrl = /^data:image\/\w+;base64,.+/.test(value);
       if (!isHttpsUrl && !isDataUrl) {
-        throw new Error('URL da imagem inválida (use HTTPS ou Base64)');
+        throw new Error('Invalid image URL (use HTTPS or Base64)');
       }
       return true;
     }),
@@ -85,7 +85,7 @@ export const validateLogin = [
   body('credential')
     .trim()
     .notEmpty()
-    .withMessage('Credential do Google é obrigatório'),
+    .withMessage('Google credential is required'),
   
   handleValidationErrors
 ];
@@ -93,7 +93,7 @@ export const validateLogin = [
 export const validateEmailParam = [
   param('gmail')
     .isEmail()
-    .withMessage('Endereço de email inválido'),
+    .withMessage('Invalid email address'),
 
   handleValidationErrors
 ];
@@ -101,18 +101,18 @@ export const validateEmailParam = [
 export const validateDiscoveryRequest = [
   param('usuarioId')
     .isInt({ min: 1 })
-    .withMessage('ID de usuário inválido')
+    .withMessage('Invalid user ID')
     .bail(),
 
   query('page')
     .optional()
     .isInt({ min: 1 })
-    .withMessage('page deve ser um inteiro maior que zero'),
+    .withMessage('page must be an integer greater than zero'),
 
   query('limit')
     .optional()
     .isInt({ min: 1 })
-    .withMessage('limit deve ser um inteiro maior que zero'),
+    .withMessage('limit must be an integer greater than zero'),
 
   handleValidationErrors
 ];
@@ -120,7 +120,7 @@ export const validateDiscoveryRequest = [
 export const validateDailyMissionsRequest = [
   param('usuarioId')
     .isInt({ min: 1 })
-    .withMessage('ID de usuário inválido')
+    .withMessage('Invalid user ID')
     .toInt(),
 
   handleValidationErrors
@@ -129,18 +129,18 @@ export const validateDailyMissionsRequest = [
 export const validateMissionProgress = [
   body('usuarioId')
     .isInt({ min: 1 })
-    .withMessage('ID de usuário inválido')
+    .withMessage('Invalid user ID')
     .toInt(),
 
   body('missionId')
     .isInt({ min: 1 })
-    .withMessage('ID de missão inválido')
+    .withMessage('Invalid mission ID')
     .toInt(),
 
   body('incremento')
     .optional()
     .isInt({ min: 1 })
-    .withMessage('Incremento deve ser um inteiro positivo')
+    .withMessage('Increment must be a positive integer')
     .toInt(),
 
   handleValidationErrors
@@ -149,7 +149,7 @@ export const validateMissionProgress = [
 export const validateMissionClaim = [
   param('missionId')
     .isInt({ min: 1 })
-    .withMessage('ID de missão inválido')
+    .withMessage('Invalid mission ID')
     .toInt(),
 
   handleValidationErrors
@@ -192,7 +192,7 @@ export const validateRatingsCharacterId = [
 export const validateCharacterId = [
   param('id')
     .isInt({ min: 1 })
-    .withMessage('ID do personagem inválido')
+    .withMessage('Invalid character ID')
     .toInt(),
   
   handleValidationErrors
@@ -201,7 +201,7 @@ export const validateCharacterId = [
 export const validateUsuarioId = [
   param('usuarioId')
     .isInt({ min: 1 })
-    .withMessage('ID do usuário inválido')
+    .withMessage('Invalid user ID')
     .toInt(),
   
   handleValidationErrors
@@ -210,7 +210,7 @@ export const validateUsuarioId = [
 export const validateUserIdParam = [
   param('id')
     .isInt({ min: 1 })
-    .withMessage('ID do usuário inválido')
+    .withMessage('Invalid user ID')
     .toInt(),
 
   handleValidationErrors
@@ -219,7 +219,7 @@ export const validateUserIdParam = [
 const characterPublicIdValidation = param('publicId')
   .trim()
   .notEmpty()
-  .withMessage('Public ID do personagem é obrigatório');
+  .withMessage('Character public ID is required');
 
 export const validatePublicId = [
   characterPublicIdValidation,
@@ -231,10 +231,10 @@ export const validateCharacterVisibility = [
   characterPublicIdValidation,
   body('is_public')
     .exists()
-    .withMessage('O campo is_public é obrigatório')
+    .withMessage('The is_public field is required')
     .bail()
     .isBoolean()
-    .withMessage('O campo is_public deve ser um booleano')
+    .withMessage('The is_public field must be a boolean')
     .toBoolean(),
 
   handleValidationErrors
@@ -247,10 +247,10 @@ export const validateCharacterSearch = [
       const searchTerm = typeof nomePersonagem === 'string' ? nomePersonagem.trim() : '';
 
       if (!searchTerm) {
-        throw new Error('Nome do personagem é obrigatório');
+        throw new Error('Character name is required');
       }
       if (searchTerm.length < 1 || searchTerm.length > 100) {
-        throw new Error('Nome deve ter entre 1 e 100 caracteres');
+        throw new Error('Name must be between 1 and 100 characters');
       }
       return true;
     }),
@@ -261,49 +261,49 @@ export const validateCharacterSearch = [
 export const validateCreateCharacter = [
   param('usuarioId')
     .isInt({ min: 1 })
-    .withMessage('ID do usuário inválido')
+    .withMessage('Invalid user ID')
     .toInt(),
 
   body('is_public')
     .optional()
     .isBoolean()
-    .withMessage('Visibilidade deve ser um booleano')
+    .withMessage('Visibility must be a boolean')
     .toBoolean(),
   
   body('nome')
     .trim()
     .notEmpty()
-    .withMessage('Nome é obrigatório')
+    .withMessage('Name is required')
     .isLength({ min: 1, max: 100 })
-    .withMessage('Nome deve ter entre 1 e 100 caracteres')
+    .withMessage('Name must be between 1 and 100 characters')
     .customSanitizer(value => sanitizeText(value)),  // ✅ Remove HTML/scripts
   
   body('bio')
     .optional()
     .trim()
     .isLength({ max: 500 })
-    .withMessage('Bio deve ter no máximo 500 caracteres')
+    .withMessage('Bio must be at most 500 characters')
     .customSanitizer(value => sanitizeText(value)),  // ✅ Remove HTML/scripts
   
   body('tipo_personagem')
     .trim()
     .notEmpty()
-    .withMessage('Tipo de personagem é obrigatório')
+    .withMessage('Character type is required')
     .isIn(['ficcional', 'person'])
-    .withMessage('Tipo deve ser "ficcional" ou "person"'),
+    .withMessage('Type must be "ficcional" or "person"'),
   
   body('personalidade')
     .optional()
     .trim()
     .isLength({ max: 1000 })
-    .withMessage('Personalidade deve ter no máximo 1000 caracteres')
+    .withMessage('Personality must be at most 1000 characters')
     .customSanitizer(value => sanitizeText(value)),  // ✅ Remove HTML/scripts
   
   body('comportamento')
     .optional()
     .trim()
     .isLength({ max: 1000 })
-    .withMessage('Comportamento deve ter no máximo 1000 caracteres')
+    .withMessage('Behavior must be at most 1000 characters')
     .customSanitizer(value => sanitizeText(value)),  // ✅ Remove HTML/scripts
   
   body('fotoia')
@@ -315,7 +315,7 @@ export const validateCreateCharacter = [
       const isRelativePath = /^\/?[A-Za-z0-9._~!$&'()*+,;=:@/-]+(?:\.[A-Za-z0-9._~!$&'()*+,;=:@-]+)?$/.test(value);
       const isDataUrl = /^data:image\/\w+;base64,.+/.test(value);
       if (!isHttpUrl && !isRelativePath && !isDataUrl) {
-        throw new Error('URL da foto inválida (use HTTP/HTTPS, caminho relativo ou Base64)');
+        throw new Error('Invalid photo URL (use HTTP/HTTPS, a relative path, or Base64)');
       }
       return true;
     }),
@@ -327,46 +327,46 @@ export const validateUpdateCharacter = [
   param('id')
     .trim()
     .notEmpty()
-    .withMessage('ID do personagem inválido')
+    .withMessage('Invalid character ID')
     .custom((value) => {
       if (!value) {
-        throw new Error('ID do personagem inválido');
+        throw new Error('Invalid character ID');
       }
       const trimmed = String(value).trim();
       if (/^\d+$/.test(trimmed)) return true;
       if (/^[A-Za-z0-9_-]+$/.test(trimmed)) return true;
-      throw new Error('ID do personagem inválido');
+      throw new Error('Invalid character ID');
     }),
 
   body('is_public')
     .optional()
     .isBoolean()
-    .withMessage('Visibilidade deve ser um booleano')
+    .withMessage('Visibility must be a boolean')
     .toBoolean(),
   
   body('nome')
     .optional()
     .trim()
     .isLength({ min: 1, max: 100 })
-    .withMessage('Nome deve ter entre 1 e 100 caracteres'),
+    .withMessage('Name must be between 1 and 100 characters'),
   
   body('bio')
     .optional()
     .trim()
     .isLength({ max: 500 })
-    .withMessage('Bio deve ter no máximo 500 caracteres'),
+    .withMessage('Bio must be at most 500 characters'),
   
   body('tipo_personagem')
     .optional()
     .trim()
     .isIn(['ficcional', 'person'])
-    .withMessage('Tipo deve ser "ficcional" ou "person"'),
+    .withMessage('Type must be "ficcional" or "person"'),
   
   body('personalidade')
     .optional()
     .trim()
     .isLength({ max: 1000 })
-    .withMessage('Personalidade deve ter no máximo 1000 caracteres'),
+    .withMessage('Personality must be at most 1000 characters'),
   
   body('fotoia')
     .optional()
@@ -377,7 +377,7 @@ export const validateUpdateCharacter = [
       const isRelativePath = /^\/?[A-Za-z0-9._~!$&'()*+,;=:@/-]+(?:\.[A-Za-z0-9._~!$&'()*+,;=:@-]+)?$/.test(value);
       const isDataUrl = /^data:image\/\w+;base64,.+/.test(value);
       if (!isHttpUrl && !isRelativePath && !isDataUrl) {
-        throw new Error('URL da foto inválida (use HTTP/HTTPS, caminho relativo ou Base64)');
+        throw new Error('Invalid photo URL (use HTTP/HTTPS, a relative path, or Base64)');
       }
       return true;
     }),
@@ -393,26 +393,26 @@ export const validateChatMessage = [
   param('personagemId')
     .trim()
     .notEmpty()
-    .withMessage('ID do personagem inválido'),
+    .withMessage('Invalid character ID'),
   
   body('message')
     .trim()
     .notEmpty()
-    .withMessage('Mensagem não pode ser vazia')
+    .withMessage('Message cannot be empty')
     .isLength({ min: 1, max: 4000 })
-    .withMessage('Mensagem deve ter entre 1 e 4000 caracteres')
+    .withMessage('Message must be between 1 and 4000 characters')
     .customSanitizer(value => sanitizeText(value)),  // ✅ Remove HTML/scripts
 
   body('replyToId')
     .optional({ nullable: true })
     .isInt({ min: 1 })
-    .withMessage('replyToId inválido')
+    .withMessage('Invalid replyToId')
     .toInt(),
 
   body('isVoiceCall')
     .optional()
     .isBoolean()
-    .withMessage('isVoiceCall inválido')
+    .withMessage('Invalid isVoiceCall')
     .toBoolean(),
   
   handleValidationErrors
@@ -427,7 +427,7 @@ export const validatePersonagemId = [
   param('personagem_id')
     .trim()
     .notEmpty()
-    .withMessage('ID do personagem inválido'),
+    .withMessage('Invalid character ID'),
   
   handleValidationErrors
 ];
@@ -436,7 +436,7 @@ export const validatePersonagemId = [
 export const validateUsuarioIdParam = [
   param('usuario_id')
     .isInt({ min: 1 })
-    .withMessage('ID do usuário inválido')
+    .withMessage('Invalid user ID')
     .toInt(),
   
   handleValidationErrors
@@ -446,13 +446,13 @@ export const validateUsuarioIdParam = [
 export const validateSocialAction = [
   param('usuario_id')
     .isInt({ min: 1 })
-    .withMessage('ID do usuário inválido')
+    .withMessage('Invalid user ID')
     .toInt(),
   
   param('personagem_id')
     .trim()
     .notEmpty()
-    .withMessage('ID do personagem inválido'),
+    .withMessage('Invalid character ID'),
   
   handleValidationErrors
 ];
@@ -460,7 +460,7 @@ export const validateSocialAction = [
 export const validateFollowTarget = [
   body('seguido_id')
     .isInt({ min: 1 })
-    .withMessage('ID do usuário a seguir deve ser um inteiro positivo')
+    .withMessage('The user ID to follow must be a positive integer')
     .toInt(),
 
   handleValidationErrors
@@ -470,7 +470,7 @@ export const validateFollowTarget = [
 export const validateIdParam = [
   param('id')
     .isInt({ min: 1 })
-    .withMessage('ID inválido')
+    .withMessage('Invalid ID')
     .toInt(),
   
   handleValidationErrors
@@ -479,13 +479,13 @@ export const validateIdParam = [
 export const validateRecentCharacter = [
   param('usuarioId')
     .isInt({ min: 1 })
-    .withMessage('ID do usuário inválido')
+    .withMessage('Invalid user ID')
     .toInt(),
   
   param('personagemId')
     .trim()
     .notEmpty()
-    .withMessage('ID do personagem inválido'),
+    .withMessage('Invalid character ID'),
   
   handleValidationErrors
 ];

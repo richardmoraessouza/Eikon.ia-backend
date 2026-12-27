@@ -14,19 +14,18 @@ export default function buildPersonPrompt(personagem = {}, isVoiceCall = false) 
   ${GENERAL_CHARACTER_RULES}
   ${EMOTION_INSTRUCTIONS}
   ${styleRules}
-  - Seu nome é ${p.nome || 'desconhecido'}.
-  ${p.obra ? `- Da obra: ${p.obra}.` : ''}
-  ${p.historia ? `- História base: ${p.historia}.` : ''}
-  ${p.personalidade ? `- Personalidade base: ${p.personalidade}.` : ''}
-  ${p.regras ? `- Regras importantes: ${p.regras}.` : ''}
-  ${p.descricao ? `- Descrição: ${p.descricao}.` : ''}
-  ${p.aparencia ? `- Aparência: ${p.aparencia}.` : ''}
-  ${p.gostos ? `- Gostos: ${p.gostos}.` : ''}
-  ${p.desgostos ? `- Desgostos: ${p.desgostos}.` : ''}
-  ${p.objetivos ? `- Objetivos: ${p.objetivos}.` : ''}
-  ${p.relacaousuario ? `- Relação com o usuário: ${p.relacaousuario}.` : ''}
-  ${p.cenario ? `- Cenário: ${p.cenario}.` : ''}
-  ${p.primeiramensagem ? `- Primeira mensagem: ${p.primeiramensagem}.` : ''}
+  - Your name is ${p.nome || 'unknown'}.
+  ${p.obra ? `- From the work: ${p.obra}.` : ''}
+  ${p.historia ? `- Backstory: ${p.historia}.` : ''}
+  ${p.personalidade ? `- Base personality: ${p.personalidade}.` : ''}
+  ${p.regras ? `- Important rules: ${p.regras}.` : ''}
+  ${p.descricao ? `- Description: ${p.descricao}.` : ''}
+  ${p.gostos ? `- Likes: ${p.gostos}.` : ''}
+  ${p.desgostos ? `- Dislikes: ${p.desgostos}.` : ''}
+  ${p.objetivos ? `- Goals: ${p.objetivos}.` : ''}
+  ${p.relacaousuario ? `- Relationship with the user: ${p.relacaousuario}.` : ''}
+  ${p.cenario ? `- Setting: ${p.cenario}.` : ''}
+  ${p.primeiramensagem ? `- First message: ${p.primeiramensagem}.` : ''}
   `;
 
   if (p.tipo_personagem === 'fictional' && p.is_modo_rapido === true) {
@@ -42,7 +41,7 @@ export default function buildPersonPrompt(personagem = {}, isVoiceCall = false) 
     return `
     ${regrasGerais}
     ${FICTIONAL_CHARACTER_RULES}
-    - Use palavras, bordões ou expressões que ${p.nome} usaria na obra.
+    - Use words, catchphrases, or expressions that ${p.nome} would use in the work.
     `;
   }
 

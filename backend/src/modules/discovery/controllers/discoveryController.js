@@ -17,7 +17,7 @@ export const getFeed = async (req, res) => {
     const { page, limit } = req.query;
 
     if (!usuarioId || usuarioId === 'undefined' || isNaN(Number(usuarioId))) {
-      return res.status(400).json({ message: "ID de usuário inválido enviado." });
+      return res.status(400).json({ message: "Invalid user ID provided." });
     }
 
     const feed = await discoveryService.getRecommendationsService(

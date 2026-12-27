@@ -9,7 +9,7 @@ export const RATE_LIMITER_RULES = {
     windowMs: 15 * 60 * 1000, // 15 minutos em ms
     max: 200, // máximo de requisições
     message: {
-      error: 'Muitas requisições. Tente novamente em alguns minutos.',
+      error: 'Too many requests. Please try again in a few minutes.',
       retryAfter: Math.ceil(15 * 60) // segundos
     }
   },
@@ -19,7 +19,7 @@ export const RATE_LIMITER_RULES = {
     windowMs: 15 * 60 * 1000, // 15 minutos em ms
     max: 5, // máximo de requisições
     message: {
-      error: 'Muitas tentativas de autenticação. Tente novamente mais tarde.'
+      error: 'Too many authentication attempts. Please try again later.'
     }
   },
 
@@ -28,7 +28,7 @@ export const RATE_LIMITER_RULES = {
     windowMs: 1 * 60 * 1000, // 1 minuto em ms
     max: 30, // máximo de requisições
     message: {
-      error: 'Você está enviando mensagens muito rápido. Aguarde um momento.'
+      error: 'You are sending messages too quickly. Please wait a moment.'
     }
   }
 };

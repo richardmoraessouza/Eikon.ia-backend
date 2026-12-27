@@ -75,7 +75,7 @@ export const editProfileService = async (id, profileData) => {
             await userRepository.findUserByUsernameExceptSelf(normalizedUsername, id);
 
         if (existingUser) {
-            const error = new Error('Esse username já está em uso.');
+            const error = new Error('This username is already in use.');
             error.statusCode = 409;
             throw error;
         }
@@ -97,6 +97,9 @@ export const editProfileService = async (id, profileData) => {
     }
 
     await cacheService.cacheDel(`user:name:${id}`);
+    await cacheService.cacheDel(`user:miniprofile:${id}`);
+    await cacheService.cacheDel(`followers:${id}`);
+    await cacheService.cacheDel(`following:${id}`);
 
     return updateProfile;
 };

@@ -94,7 +94,7 @@ export async function chatComPersonagemService(userId, personajeId, message, rep
 
   const normalizedText = typeof message === 'string' ? message.trim() : '';
   if (!normalizedText || normalizedText.length === 0) {
-    throw new Error('Mensagem não pode ser vazia');
+    throw new Error('Message cannot be empty');
   }
 
   const validation = validateMessage(message);
@@ -102,7 +102,7 @@ export async function chatComPersonagemService(userId, personajeId, message, rep
     throw new Error(validation.error);
   }
   if (message.length > 4000) {
-    throw new Error('Mensagem muito longa');
+    throw new Error('Message too long');
   }
 
   const character = await chatRepository.getCharacterByIdOrPublicId(personajeId);
@@ -355,7 +355,7 @@ export const clearChatHistoryService = async (usuarioId, publicId) => {
 
   const personagem = await chatRepository.getCharacterByIdOrPublicId(publicId);
   if (!personagem) {
-    const erro = new Error('Personagem não encontrado.');
+    const erro = new Error('Character not found.');
     erro.status = 404;
     throw erro;
   }

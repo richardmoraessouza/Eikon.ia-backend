@@ -1,5 +1,6 @@
 import * as personRepository from '../repositories/characterRepository.js';
 import * as cacheService from '../../../services/cacheService.js';
+import { clearPersonagemCache } from '../../chat/repositories/chatRepository.js';
 
 const CACHE_TTL = {
   CHARACTER: 5 * 60,
@@ -11,7 +12,7 @@ const CACHE_TTL = {
 
 export const getCharactersByUser = async (usuarioId, requesterUsuarioId = null) => {
   const isOwner = requesterUsuarioId && Number(requesterUsuarioId) === Number(usuarioId);
-  const cacheKey = `character:user:v2:${usuarioId}:${isOwner ? 'owner' : 'public'}`;
+  const cacheKey = `character:user:v3:${usuarioId}:${isOwner ? 'owner' : 'public'}`;
   return await cacheService.cacheWithFallback(
     cacheKey,
     () => personRepository.getCharactersByUsuarioId(usuarioId, requesterUsuarioId),
@@ -61,15 +62,22 @@ export const updateCharacterService = async (id, personData) => {
   const updatedCharacter = await personRepository.updateCharacterById(id, personData);
 
   if (updatedCharacter) {
-    const charCacheKey = `character:id:${id}`;
+    clearPersonagemCache(id);
+    clearPersonagemCache(updatedCharacter.public_id);
+
+    const characterCacheKeys = [
+      `character:id:${id}`,
+      `character:public:${id}`,
+      `character:public_id:${updatedCharacter.public_id}`
+    ];
     const userCacheKeys = [
-      `character:user:v2:${updatedCharacter.usuario_id}:owner`,
-      `character:user:v2:${updatedCharacter.usuario_id}:public`
+      `character:user:v3:${updatedCharacter.usuario_id}:owner`,
+      `character:user:v3:${updatedCharacter.usuario_id}:public`
     ];
 
     try {
       await Promise.all([
-        cacheService.cacheDel(charCacheKey),
+        ...characterCacheKeys.map((cacheKey) => cacheService.cacheDel(cacheKey)),
         ...userCacheKeys.map((cacheKey) => cacheService.cacheDel(cacheKey))
       ]);
 
@@ -117,8 +125,8 @@ export const createCharacterService = async (data) => {
 
   if (data.usuario_id) {
     await Promise.all([
-      cacheService.cacheDel(`character:user:v2:${data.usuario_id}:owner`),
-      cacheService.cacheDel(`character:user:v2:${data.usuario_id}:public`)
+      cacheService.cacheDel(`character:user:v3:${data.usuario_id}:owner`),
+      cacheService.cacheDel(`character:user:v3:${data.usuario_id}:public`)
     ]);
   }
 
@@ -166,6 +174,7 @@ export const registerUniqueViewService = async (usuarioId, personajeId) => {
   if (isFirstTime === 1) {
     await personRepository.incrementViews(personajeId);
     await cacheService.cacheDel(`character:id:${personajeId}`);
+    await cacheService.cacheInvalidatePattern('character:user:v3:*');
     return true;
   }
 
@@ -189,6 +198,7 @@ export const registerUniqueViewServiceByPublicId = async (usuarioId, publicId) =
     await personRepository.incrementViews(characterId);
     await cacheService.cacheDel(`character:id:${characterId}`);
     await cacheService.cacheDel(`character:public_id:${publicId}`);
+    await cacheService.cacheInvalidatePattern('character:user:v3:*');
     return true;
   }
 
@@ -223,8 +233,8 @@ export const VisibilityService = async (publicId, isPublic) => {
     const charCacheKey = `character:public_id:${publicId}`;
     const cacheKeysToDelete = [
       charCacheKey,
-      `character:user:v2:${updatedCharacter.usuario_id}:owner`,
-      `character:user:v2:${updatedCharacter.usuario_id}:public`
+      `character:user:v3:${updatedCharacter.usuario_id}:owner`,
+      `character:user:v3:${updatedCharacter.usuario_id}:public`
     ];
 
     if (updatedCharacter.usuario_id != null) {
@@ -254,8 +264,8 @@ export const deleteCharacterService = async (id, userId) => {
     `character:id:${deletedCharacter.id}`,
     `character:public_id:${deletedCharacter.public_id}`,
     `character:public:${deletedCharacter.id}`,
-    `character:user:v2:${deletedCharacter.usuario_id}:owner`,
-    `character:user:v2:${deletedCharacter.usuario_id}:public`,
+    `character:user:v3:${deletedCharacter.usuario_id}:owner`,
+    `character:user:v3:${deletedCharacter.usuario_id}:public`,
     `character:recent:${deletedCharacter.usuario_id}`,
   ];
 

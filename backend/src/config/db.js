@@ -122,28 +122,6 @@ async function ensureUserPrivacyColumns() {
   }
 }
 
-async function ensureMessageMediaTable() {
-  try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS personia2.message_media (
-        id SERIAL PRIMARY KEY,
-        message_id INTEGER NOT NULL REFERENCES personia2.messages(id) ON DELETE CASCADE,
-        media_type VARCHAR(50) DEFAULT 'audio',
-        media_data TEXT,
-        media_url TEXT,
-        criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      )
-    `);
-
-    await pool.query(`
-      CREATE INDEX IF NOT EXISTS idx_message_media_message_id
-      ON personia2.message_media(message_id)
-    `);
-  } catch (e) {
-    console.error('Erro ao criar tabela de mídia de mensagens:', e);
-  }
-}
-
 // Create the persistent message store and lookup index for group conversations.
 async function ensureGroupChatMessageTable() {
   await pool.query(`
@@ -196,6 +174,29 @@ async function ensureGroupChatMessageTable() {
   await pool.query(`
     CREATE INDEX IF NOT EXISTS idx_grupo_chat_mensagens_usuario_recent
     ON personia2.grupo_chat_mensagens (usuario_id, role, criado_em DESC, grupo_id)
+  `);
+}
+
+async function ensureGroupChatPublicId() {
+  await pool.query(`
+    ALTER TABLE personia2.grupo_chat
+    ADD COLUMN IF NOT EXISTS public_id VARCHAR(30)
+  `);
+
+  await pool.query(`
+    UPDATE personia2.grupo_chat
+    SET public_id = substr(md5(id::text || random()::text), 1, 21)
+    WHERE public_id IS NULL
+  `);
+
+  await pool.query(`
+    ALTER TABLE personia2.grupo_chat
+    ALTER COLUMN public_id SET NOT NULL
+  `);
+
+  await pool.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_grupo_chat_public_id
+    ON personia2.grupo_chat(public_id)
   `);
 }
 
@@ -276,7 +277,8 @@ export async function initializeDatabase() {
     console.log('Conectado ao banco!');
     await ensureIndexes();
     await ensureUserPrivacyColumns();
-    await ensureMessageMediaTable();
+    await ensureCharacterAppearanceRemoved();
+    await ensureGroupChatPublicId();
     // Keep the group-message schema ready before the server accepts group chat requests.
     await ensureGroupChatMessageTable();
     await ensureGroupConversationTimeTable();
@@ -284,22 +286,6 @@ export async function initializeDatabase() {
   } catch (error) {
     console.error('Erro ao inicializar o banco:', error);
     throw error;
-  }
-}
-
-// Helper functions for transactions
-export async function withTransaction(callback) {
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const result = await callback(client);
-    await client.query('COMMIT');
-    return result;
-  } catch (error) {
-    await client.query('ROLLBACK');
-    throw error;
-  } finally {
-    client.release();
   }
 }
 

@@ -149,7 +149,7 @@ export const sendGroupChatMessage = async (req, res) => {
             return res.status(error.status).json({ message: error.message });
         }
         if (/API key|Gemini|No Gemini/i.test(error.message ?? '')) {
-            return res.status(503).json({ message: 'Serviço de IA indisponível no momento.' });
+            return res.status(503).json({ message: 'AI service is currently unavailable.' });
         }
         res.status(500).json({ message: 'Error sending group message' });
     }
@@ -168,10 +168,10 @@ export const createGroupChat = async (req, res) => {
             return res.status(error.status).json({ message: error.message });
         }
         if (error.code === '23503') {
-            return res.status(400).json({ message: 'Usuário ou personagem de origem não encontrado.' });
+            return res.status(400).json({ message: 'User or source character not found.' });
         }
         if (error.code === '23505') {
-            return res.status(409).json({ message: 'Já existe um personagem com esse nome no grupo.' });
+            return res.status(409).json({ message: 'A character with that name already exists in the group.' });
         }
         res.status(500).json({ message: 'Error creating group chat' });
     }
@@ -189,10 +189,10 @@ export const updateGroupChat = async (req, res) => {
         console.error('Erro ao editar grupo:', error);
         if (error.status) return res.status(error.status).json({ message: error.message });
         if (error.code === '23503') {
-            return res.status(400).json({ message: 'Usuário ou personagem de origem não encontrado.' });
+            return res.status(400).json({ message: 'User or source character not found.' });
         }
         if (error.code === '23505') {
-            return res.status(409).json({ message: 'Já existe um personagem com esse nome no grupo.' });
+            return res.status(409).json({ message: 'A character with that name already exists in the group.' });
         }
         return res.status(500).json({ message: 'Error updating group chat' });
     }

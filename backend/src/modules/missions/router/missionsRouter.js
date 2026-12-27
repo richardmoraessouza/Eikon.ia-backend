@@ -1,11 +1,11 @@
 import express from 'express';
 import { getDailyMissions, updateMissionProgress, claimMission } from '../controller/missionController.js';
-import { verifyToken } from '../../../middleware/verifyToken.js';
+import { verifyToken } from '../../../config/middleware/verifyToken.js';
 import {
   validateDailyMissionsRequest,
   validateMissionProgress,
   validateMissionClaim
-} from '../../../middleware/inputValidators.js';
+} from '../../../config/middleware/inputValidators.js';
 
 const router = express.Router();
 

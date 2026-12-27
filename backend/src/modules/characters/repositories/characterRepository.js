@@ -9,8 +9,9 @@ import { handleAutoClassification } from '../../ratings/services/ratingsService.
 export const getCharactersByUsuarioId = async (usuarioId, requesterUsuarioId = null) => {
   const isOwner = requesterUsuarioId && Number(requesterUsuarioId) === Number(usuarioId);
   const query = `
-    SELECT p.public_id, p.nome, p.fotoia, p.bio, p.tipo_personagem, p.usuario_id, p.descricao, p.personalidade,
+    SELECT p.public_id, p.nome, p.fotoia, p.bio, p.tipo_personagem, p.usuario_id, p.descricao, p.genero, p.personalidade,
            p.historia, p.regras, p.is_public,
+           p.visualizacoes,
            p.tags_slugs AS tags
     FROM personia2.personagens p
     WHERE p.usuario_id = $1
@@ -26,7 +27,7 @@ export const getCharactersByUsuarioId = async (usuarioId, requesterUsuarioId = n
 export const findDataCharacterById = async (id) => {
   const result = await db.query(`
     SELECT p.id, p.public_id, p.nome, p.fotoia, p.bio, p.tipo_personagem, p.usuario_id, p.descricao,
-           p.genero, p.personalidade, p.historia, p.regras, p.obra, p.aparencia, p.gostos, p.desgostos,
+           p.genero, p.personalidade, p.historia, p.regras, p.obra, p.gostos, p.desgostos,
            p.objetivos, p.primeiramensagem, p.relacaousuario, p.cenario, p.quick_prompt, p.is_modo_rapido,
            p.conversation_style, p.is_public, p.visualizacoes, p.criado_em, p.tags_slugs AS tags,
            u.nome AS nome_criador,
@@ -43,7 +44,7 @@ export const findDataCharacterById = async (id) => {
 export const findPublicCharacterById = async (id) => {
   const result = await db.query(`
     SELECT p.id, p.public_id, p.nome, p.fotoia, p.bio, p.tipo_personagem, p.usuario_id, p.descricao,
-           p.genero, p.personalidade, p.historia, p.regras, p.obra, p.aparencia, p.gostos, p.desgostos,
+           p.genero, p.personalidade, p.historia, p.regras, p.obra, p.gostos, p.desgostos,
            p.objetivos, p.primeiramensagem, p.relacaousuario, p.cenario, p.quick_prompt, p.is_modo_rapido,
            p.conversation_style, p.is_public, p.visualizacoes, p.criado_em, p.tags_slugs AS tags
     FROM personia2.personagens p
@@ -66,7 +67,6 @@ export const findPublicCharacterById = async (id) => {
     historia: row.historia,
     regras: row.regras,
     obra: row.obra,
-    aparencia: row.aparencia,
     gostos: row.gostos,
     desgostos: row.desgostos,
     objetivos: row.objetivos,
@@ -87,7 +87,7 @@ export const findPublicCharacterById = async (id) => {
 export const findDataCharacterByPublicId = async (publicId) => {
   const result = await db.query(`
     SELECT p.id, p.public_id, p.nome, p.fotoia, p.bio, p.tipo_personagem, p.usuario_id, p.descricao,
-           p.genero, p.personalidade, p.historia, p.regras, p.obra, p.aparencia, p.gostos, p.desgostos,
+           p.genero, p.personalidade, p.historia, p.regras, p.obra, p.gostos, p.desgostos,
            p.objetivos, p.primeiramensagem, p.relacaousuario, p.cenario, p.quick_prompt, p.is_modo_rapido,
            p.conversation_style, p.is_public, p.visualizacoes, p.criado_em, p.tags_slugs AS tags
     FROM personia2.personagens p
@@ -110,7 +110,6 @@ export const findDataCharacterByPublicId = async (publicId) => {
     historia: row.historia,
     regras: row.regras,
     obra: row.obra,
-    aparencia: row.aparencia,
     gostos: row.gostos,
     desgostos: row.desgostos,
     objetivos: row.objetivos,
@@ -181,7 +180,7 @@ export const updateCharacterById = async (id, person) => {
   const {
     nome, bio, genero, personalidade, historia, fotoia, regras, 
     descricao, obra, tipo_personagem, conversation_style, 
-    aparencia, gostos, desgostos, objetivos, primeiramensagem, 
+    gostos, desgostos, objetivos, primeiramensagem,
     relacaousuario, cenario, quick_prompt, is_modo_rapido, is_public
   } = person;
 
@@ -191,9 +190,9 @@ export const updateCharacterById = async (id, person) => {
       nome = $1, bio = $2, genero = $3, personalidade = $4,
       historia = $5, fotoia = $6, regras = $7, descricao = $8,
       obra = $9, tipo_personagem = $10, conversation_style = $11,
-      aparencia = $12, gostos = $13, desgostos = $14, objetivos = $15,
-      primeiramensagem = $16, relacaousuario = $17, cenario = $18, quick_prompt = $19, is_modo_rapido = $20, is_public = $21
-    WHERE id = $22
+      gostos = $12, desgostos = $13, objetivos = $14, primeiramensagem = $15,
+      relacaousuario = $16, cenario = $17, quick_prompt = $18, is_modo_rapido = $19, is_public = $20
+    WHERE id = $21
     RETURNING *
   `;
 
@@ -201,8 +200,8 @@ export const updateCharacterById = async (id, person) => {
     nome ?? null, bio ?? null, genero ?? null, personalidade ?? null,
     historia ?? null, fotoia ?? null, regras ?? null, descricao ?? null,
     obra ?? null, tipo_personagem ?? null, conversation_style ?? null,
-    aparencia ?? null, gostos ?? null, desgostos ?? null, objetivos ?? null,
-    primeiramensagem ?? null, relacaousuario ?? null, cenario ?? null, quick_prompt ?? null, is_modo_rapido ?? null, is_public ?? null, id
+    gostos ?? null, desgostos ?? null, objetivos ?? null, primeiramensagem ?? null,
+    relacaousuario ?? null, cenario ?? null, quick_prompt ?? null, is_modo_rapido ?? null, is_public ?? null, id
   ];
 
   const result = await db.query(query, values);
@@ -230,7 +229,7 @@ export const createCharacter = async (person) => {
   const {
     nome, genero, personalidade, historia, fotoia, regras, 
     usuario_id, usuarioId, descricao, obra, bio, 
-    conversation_style, aparencia, gostos, desgostos, 
+    conversation_style, gostos, desgostos,
     objetivos, primeiramensagem, relacaousuario, cenario, tipo_personagem, quick_prompt, is_modo_rapido, is_public
   } = person;
   
@@ -241,16 +240,16 @@ export const createCharacter = async (person) => {
     INSERT INTO personia2.personagens 
     (
       nome, genero, personalidade, historia, fotoia, regras, usuario_id, 
-      descricao, obra, bio, conversation_style, aparencia, gostos, 
+      descricao, obra, bio, conversation_style, gostos,
       desgostos, objetivos, primeiramensagem, relacaousuario, cenario, tipo_personagem, quick_prompt, is_modo_rapido, is_public, public_id
     )
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
     RETURNING *
   `;
 
   const values = [
     nome, genero, personalidade, historia, fotoia, regras, userId, 
-    descricao, obra, bio, conversation_style, aparencia, gostos, 
+    descricao, obra, bio, conversation_style, gostos,
     desgostos, objetivos, primeiramensagem, relacaousuario, cenario, tipo_personagem, quick_prompt, is_modo_rapido, is_public ?? true, publicId
   ];
 

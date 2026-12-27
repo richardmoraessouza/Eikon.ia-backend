@@ -25,7 +25,7 @@ export const saveTime = async (req, res) => {
     const userId = req.user?.id;
 
     if (!userId) {
-      return res.status(401).json({ error: 'Não autorizado' });
+      return res.status(401).json({ error: 'Unauthorized' });
     }
 
     if (!characterId || !seconds) {
@@ -37,7 +37,7 @@ export const saveTime = async (req, res) => {
   } catch (err) {
     console.error('[saveTime]', err);
     if (err.message === 'Character not found') {
-      return res.status(404).json({ error: 'Personagem não encontrado.' });
+      return res.status(404).json({ error: 'Character not found.' });
     }
     return res.status(500).json({ error: 'Internal server error' });
   }
@@ -53,7 +53,7 @@ export const getTime = async (req, res) => {
     const userId = req.user?.id;
 
     if (!userId) {
-      return res.status(401).json({ error: 'Não autorizado' });
+      return res.status(401).json({ error: 'Unauthorized' });
     }
 
     const record = await chatService.fetchConversationTime(userId, characterId);
@@ -76,7 +76,7 @@ export const chatComPersonagem = async (req, res) => {
   const userId = await resolveAuthenticatedUserId(req);
 
   if (!userId) {
-    return res.status(401).json({ error: 'Não autorizado' });
+    return res.status(401).json({ error: 'Unauthorized' });
   }
 
   try {
@@ -94,19 +94,19 @@ export const chatComPersonagem = async (req, res) => {
 
     // Specialized error handling matching service business rules
     if (errMsg.includes('Character not found')) {
-      return res.status(404).json({ message: 'Personagem não encontrado.' });
+      return res.status(404).json({ message: 'Character not found.' });
     }
     if (errMsg.includes('Referenced message not found')) {
-      return res.status(404).json({ message: 'Mensagem referenciada não encontrada.' });
+      return res.status(404).json({ message: 'Referenced message not found.' });
     }
-    if (errMsg.includes('Mensagem vazia') || errMsg.includes('INVALID_PARAMETERS')) {
+    if (errMsg.includes('Message cannot be empty') || errMsg.includes('INVALID_PARAMETERS')) {
       return res.status(400).json({ message: errMsg });
     }
     if (errMsg.includes('API key') || errMsg.includes('Gemini key')) {
-      return res.status(503).json({ message: 'Serviço de IA indisponível no momento.' });
+      return res.status(503).json({ message: 'AI service is currently unavailable.' });
     }
 
-    return res.status(500).json({ message: errMsg || 'Erro interno no servidor' });
+    return res.status(500).json({ message: errMsg || 'Internal server error' });
   }
 };
 
@@ -129,7 +129,7 @@ export const getHistoricoChat = async (req, res) => {
 
   try {
     if (!userId) {
-      return res.status(401).json({ error: 'Não autorizado' });
+      return res.status(401).json({ error: 'Unauthorized' });
     }
 
     // Pass the parameters to the service layer - personagemId stays as string
@@ -144,12 +144,12 @@ export const getHistoricoChat = async (req, res) => {
   } catch (err) {
     console.error('Error fetching paginated chat history:', err);
     if (err.message === 'Character not found') {
-      return res.status(404).json({ error: 'Personagem não encontrado.' });
+      return res.status(404).json({ error: 'Character not found.' });
     }
     if (err.message === 'INVALID_PARAMETERS') {
-      return res.status(400).json({ error: 'Parâmetros inválidos.' });
+      return res.status(400).json({ error: 'Invalid parameters.' });
     }
-    return res.status(500).json({ error: 'Erro ao carregar mensagens.' });
+    return res.status(500).json({ error: 'Error loading messages.' });
   }
 };
 
@@ -164,14 +164,14 @@ export const getMessageById = async (req, res) => {
   const authenticatedUserId = await resolveAuthenticatedUserId(req);
 
   if (!authenticatedUserId) {
-    return res.status(401).json({ error: 'Não autorizado' });
+    return res.status(401).json({ error: 'Unauthorized' });
   }
 
   try {
     const message = await chatService.getMessageByIdService(Number(messageId), authenticatedUserId);
     
     if (!message) {
-      return res.status(404).json({ error: 'Mensagem não encontrada.' });
+      return res.status(404).json({ error: 'Message not found.' });
     }
 
     return res.status(200).json(message);
@@ -179,10 +179,10 @@ export const getMessageById = async (req, res) => {
     console.error('Error fetching message by ID:', err);
 
     if (err.message === 'INVALID_MESSAGE_ID' || err.message === 'INVALID_USER_ID') {
-      return res.status(400).json({ error: 'ID de mensagem inválido.' });
+      return res.status(400).json({ error: 'Invalid message ID.' });
     }
 
-    return res.status(500).json({ error: 'Erro ao carregar mensagem.' });
+    return res.status(500).json({ error: 'Error loading message.' });
   }
 };
 
@@ -220,11 +220,11 @@ export const getHistory = async (req, res) => {
     const authenticatedUserId = await resolveAuthenticatedUserId(req);
 
     if (!authenticatedUserId) {
-      return res.status(401).json({ error: 'Não autorizado' });
+      return res.status(401).json({ error: 'Unauthorized' });
     }
 
     if (Number(userId) !== authenticatedUserId) {
-      return res.status(403).json({ error: 'Acesso negado' });
+      return res.status(403).json({ error: 'Access denied' });
     }
 
     const history = await chatService.loadConversationService(authenticatedUserId, Number(characterId));
@@ -249,11 +249,11 @@ export const createMessage = async (req, res) => {
     const authenticatedUserId = await resolveAuthenticatedUserId(req);
 
     if (!authenticatedUserId) {
-      return res.status(401).json({ error: 'Não autorizado' });
+      return res.status(401).json({ error: 'Unauthorized' });
     }
 
     if (Number(userId) !== authenticatedUserId) {
-      return res.status(403).json({ error: 'Acesso negado' });
+      return res.status(403).json({ error: 'Access denied' });
     }
 
     // Forward the reply context parameters to the backend service
@@ -287,7 +287,7 @@ export const deleteMessage = async (req, res) => {
     const authenticatedUserId = await resolveAuthenticatedUserId(req);
 
     if (!authenticatedUserId) {
-      return res.status(401).json({ error: 'Não autorizado' });
+      return res.status(401).json({ error: 'Unauthorized' });
     }
 
     // Pass the ID to the service layer for database deletion
@@ -298,14 +298,14 @@ export const deleteMessage = async (req, res) => {
     console.error('[Backend Error] Erro ao deletar mensagem:', error);
 
     if (error.message === 'MESSAGE_NOT_FOUND') {
-      return res.status(404).json({ error: 'Mensagem não encontrada.' });
+      return res.status(404).json({ error: 'Message not found.' });
     }
 
     if (error.message === 'INVALID_MESSAGE_ID' || error.message === 'INVALID_USER_ID') {
-      return res.status(400).json({ error: 'ID de mensagem inválido.' });
+      return res.status(400).json({ error: 'Invalid message ID.' });
     }
 
-    return res.status(500).json({ error: 'Erro interno do servidor.' });
+    return res.status(500).json({ error: 'Internal server error.' });
   }
 };
 
@@ -323,7 +323,7 @@ export const togglePinMessage = async (req, res) => {
     const authenticatedUserId = await resolveAuthenticatedUserId(req);
 
     if (!authenticatedUserId) {
-      return res.status(401).json({ error: 'Não autorizado' });
+      return res.status(401).json({ error: 'Unauthorized' });
     }
 
     // Update the pin status in the database
@@ -334,7 +334,7 @@ export const togglePinMessage = async (req, res) => {
     console.error('[Backend Error] Erro ao alterar pin da mensagem:', error);
 
     if (error.message === 'INVALID_MESSAGE_ID' || error.message === 'INVALID_USER_ID') {
-      return res.status(400).json({ error: 'ID de mensagem inválido.' });
+      return res.status(400).json({ error: 'Invalid message ID.' });
     }
 
     return res.status(500).json({ error: error.message });
@@ -353,7 +353,7 @@ export const getPinnedMessages = async (req, res) => {
     const authenticatedUserId = await resolveAuthenticatedUserId(req);
 
     if (!authenticatedUserId) {
-      return res.status(401).json({ error: 'Não autorizado' });
+      return res.status(401).json({ error: 'Unauthorized' });
     }
 
     const pinnedMessages = await chatService.getChatPinnedMessages(chatId, authenticatedUserId);
@@ -370,7 +370,7 @@ export const clearChatHistory = async (req, res) => {
   const { publicId } = req.params;
 
   if (!usuarioId) {
-    return res.status(401).json({ error: 'Não autorizado' });
+    return res.status(401).json({ error: 'Unauthorized' });
   }
 
 
@@ -381,6 +381,6 @@ export const clearChatHistory = async (req, res) => {
 
   } catch (error) {
     console.error('[Backend Error] Erro ao limpar histórico do chat:', error);
-    return res.status(500).json({ error: 'Erro interno do servidor.' });
+    return res.status(500).json({ error: 'Internal server error.' });
   }
 }

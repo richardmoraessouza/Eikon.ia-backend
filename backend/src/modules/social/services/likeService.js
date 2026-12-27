@@ -18,7 +18,7 @@ export const toggleLikeService = async (usuarioId, personagemId) => {
   if (!resolvedPersonagemId) {
     return {
       status: 404,
-      error: 'Personagem não encontrado'
+      error: 'Character not found'
     };
   }
 

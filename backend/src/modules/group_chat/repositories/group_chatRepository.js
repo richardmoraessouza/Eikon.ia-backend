@@ -1,8 +1,9 @@
 import db from '../../../config/db.js';
+import { nanoid } from 'nanoid';
 
 export const getGroupChats = async (viewerId, limit, offset) => {
     const result = await db.query(
-        `SELECT id, name_group, describe_group, tags_group, style_group,
+        `SELECT id, public_id, name_group, describe_group, tags_group, style_group,
                 is_private, image_url, create_time_group, create_user, personagens
          FROM personia2.grupo_chat
          WHERE is_private = FALSE
@@ -18,7 +19,7 @@ export const getGroupChats = async (viewerId, limit, offset) => {
 // Read the group record used by both the group header and authorization checks.
 export const getGroupChatById = async (id) => {
     const result = await db.query(
-        `SELECT id, name_group, describe_group, tags_group, style_group,
+        `SELECT id, public_id, name_group, describe_group, tags_group, style_group,
                 is_private, image_url, create_time_group, create_user, personagens
          FROM personia2.grupo_chat
          WHERE id = $1`,
@@ -28,10 +29,27 @@ export const getGroupChatById = async (id) => {
     return result.rows[0] ?? null;
 };
 
+export const getGroupChatByIdentifier = async (identifier) => {
+    const result = await db.query(
+        `SELECT id, public_id, name_group, describe_group, tags_group, style_group,
+                is_private, image_url, create_time_group, create_user, personagens
+         FROM personia2.grupo_chat
+         WHERE public_id = $1
+            OR id = CASE
+                WHEN $1 ~ '^\\d+$' THEN $1::integer
+                ELSE NULL
+            END
+         LIMIT 1`,
+        [identifier]
+    );
+
+    return result.rows[0] ?? null;
+};
+
 // List groups created by a profile, hiding private groups from other viewers.
 export const getCreatedGroupChatsByUser = async (userId, viewerId) => {
     const result = await db.query(
-        `SELECT id, name_group, describe_group, is_private, image_url,
+        `SELECT id, public_id, name_group, describe_group, is_private, image_url,
                 create_time_group, create_user, personagens
          FROM personia2.grupo_chat
          WHERE create_user = $1
@@ -47,7 +65,7 @@ export const getCreatedGroupChatsByUser = async (userId, viewerId) => {
 // List distinct groups where the user has sent a message, newest conversation first.
 export const getRecentGroupChatsByUser = async (userId, viewerId) => {
     const result = await db.query(
-        `SELECT g.id, g.name_group, g.describe_group, g.is_private, g.image_url,
+        `SELECT g.id, g.public_id, g.name_group, g.describe_group, g.is_private, g.image_url,
                 g.create_time_group, g.create_user, g.personagens,
                 MAX(m.criado_em) AS last_conversation_at
          FROM personia2.grupo_chat_mensagens m
@@ -197,10 +215,11 @@ export const createGroupChat = async (group) => {
 
     const result = await db.query(
         `INSERT INTO personia2.grupo_chat
-            (name_group, describe_group, tags_group, style_group, is_private, image_url, create_user, personagens)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
-         RETURNING id, name_group`,
+            (public_id, name_group, describe_group, tags_group, style_group, is_private, image_url, create_user, personagens)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+         RETURNING id, public_id, name_group`,
         [
+            nanoid(),
             name_group,
             describe_group,
             tags_group,
@@ -221,7 +240,7 @@ export const updateGroupChat = async (id, userId, group) => {
          SET name_group = $3, describe_group = $4, tags_group = $5,
              style_group = $6, is_private = $7, image_url = $8, personagens = $9::jsonb
          WHERE id = $1 AND create_user = $2
-         RETURNING id, name_group, describe_group, tags_group, style_group,
+         RETURNING id, public_id, name_group, describe_group, tags_group, style_group,
                    is_private, image_url, create_time_group, create_user, personagens`,
         [
             id,
@@ -244,7 +263,7 @@ export const updateGroupChatVisibility = async (id, userId, isPrivate) => {
         `UPDATE personia2.grupo_chat
          SET is_private = $3
          WHERE id = $1 AND create_user = $2
-         RETURNING id, name_group, is_private, create_user`,
+         RETURNING id, public_id, name_group, is_private, create_user`,
         [id, userId, isPrivate]
     );
 

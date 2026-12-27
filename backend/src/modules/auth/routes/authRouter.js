@@ -1,12 +1,12 @@
 import express from 'express';
-import { verifyToken } from '../../../middleware/verifyToken.js';
-import { optionalVerifyToken } from '../../../middleware/optionalVerifyToken.js';
-import { authLimiter } from '../../../middleware/rateLimiter.js';
+import { verifyToken } from '../../../config/middleware/verifyToken.js';
+import { optionalVerifyToken } from '../../../config/middleware/optionalVerifyToken.js';
+import { authLimiter } from '../../../config/middleware/rateLimiter.js';
 import {
   validateRegister,
   validateLogin,
   validateEmailParam
-} from '../../../middleware/inputValidators.js';
+} from '../../../config/middleware/inputValidators.js';
 
 import {
   addUser,

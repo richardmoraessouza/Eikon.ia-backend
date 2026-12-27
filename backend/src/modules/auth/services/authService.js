@@ -41,7 +41,7 @@ export const createUserService = async (data) => {
 
   const existingUser = await authRepository.findUserByUsername(normalizedUsername);
   if (existingUser) {
-    const error = new Error('Esse username já está em uso.');
+    const error = new Error('This username is already in use.');
     error.statusCode = 409;
     throw error;
   }

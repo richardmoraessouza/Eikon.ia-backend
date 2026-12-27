@@ -13,7 +13,7 @@ export async function followUser(req, res) {
         if (!seguido_id) {
             return res.status(400).json({ 
                 success: false, 
-                error: 'seguido_id é obrigatório no body' 
+                error: 'seguido_id is required in the body'
             });
         }
 
@@ -41,7 +41,7 @@ export async function unfollowUser(req, res) {
         if (!seguido_id) {
             return res.status(400).json({ 
                 success: false, 
-                error: 'seguido_id é obrigatório no body' 
+                error: 'seguido_id is required in the body'
             });
         }
 

@@ -28,7 +28,7 @@
  *               type: object
  *               properties:
  *                 id: { type: integer, example: 12 }
- *                 nome: { type: string, example: Joao Silva }
+ *                 nome: { type: string, example: John Smith }
  *                 foto_perfil: { type: string, nullable: true }
  *                 descricao: { type: string, nullable: true }
  *                 username: { type: string, nullable: true }
@@ -127,7 +127,7 @@
  *           schema:
  *             type: object
  *             properties:
- *               nome: { type: string, minLength: 1, example: Joao Silva }
+ *               nome: { type: string, minLength: 1, example: John Smith }
  *               foto_perfil: { type: string, nullable: true }
  *               descricao: { type: string, nullable: true }
  *               username: { type: string, minLength: 3, maxLength: 20, pattern: '^[A-Za-z0-9._]+$' }

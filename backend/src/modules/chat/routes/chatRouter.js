@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import * as chatController from '../controllers/chatController.js';
 import { saveTime, getTime } from '../controllers/chatController.js';
-import { verifyToken } from '../../../middleware/verifyToken.js';
-import { optionalVerifyToken } from '../../../middleware/optionalVerifyToken.js';
-import { chatLimiter } from '../../../middleware/rateLimiter.js';
-import { validateChatMessage, validateCharacterId } from '../../../middleware/inputValidators.js';
+import { verifyToken } from '../../../config/middleware/verifyToken.js';
+import { optionalVerifyToken } from '../../../config/middleware/optionalVerifyToken.js';
+import { chatLimiter } from '../../../config/middleware/rateLimiter.js';
+import { validateChatMessage, validateCharacterId } from '../../../config/middleware/inputValidators.js';
 
 const router = Router();
 

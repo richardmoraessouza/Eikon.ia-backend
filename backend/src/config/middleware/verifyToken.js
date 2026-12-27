@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
-import * as authService from '../modules/auth/services/authService.js';
+import * as authService from '../../modules/auth/services/authService.js';
 
 dotenv.config();
 
@@ -33,7 +33,7 @@ export const verifyToken = async (req, res, next) => {
 
   if (!token) {
     clearAuthCookie(res);
-    return res.status(401).json({ error: 'Token não fornecido', code: 'NO_TOKEN' });
+    return res.status(401).json({ error: 'Token not provided', code: 'NO_TOKEN' });
   }
 
   try {
@@ -42,7 +42,7 @@ export const verifyToken = async (req, res, next) => {
 
     if (!decoded || !decoded.id || !Number.isInteger(userId)) {
       clearAuthCookie(res);
-      return res.status(401).json({ error: 'Token inválido', code: 'INVALID_TOKEN' });
+      return res.status(401).json({ error: 'Invalid token', code: 'INVALID_TOKEN' });
     }
 
     req.user = { ...decoded, id: userId };
@@ -52,11 +52,11 @@ export const verifyToken = async (req, res, next) => {
     clearAuthCookie(res);
 
     if (err.name === 'TokenExpiredError') {
-      return res.status(401).json({ error: 'Sua sessão expirou.', code: 'SESSION_EXPIRED' });
+      return res.status(401).json({ error: 'Your session has expired.', code: 'SESSION_EXPIRED' });
     }
 
     return res.status(401).json({
-      error: 'Token inválido',
+      error: 'Invalid token',
       code: 'INVALID_TOKEN'
     });
   }

@@ -34,7 +34,7 @@ const options = {
           type: 'object',
           properties: {
             success: { type: 'boolean', example: false },
-            error: { type: 'string', example: 'Validação falhou' },
+            error: { type: 'string', example: 'Validation failed' },
             details: {
               type: 'array',
               items: {
@@ -83,7 +83,6 @@ const options = {
                 historia: { type: 'string', nullable: true },
                 regras: { type: 'string', nullable: true },
                 obra: { type: 'string', nullable: true },
-                aparencia: { type: 'string', nullable: true },
                 gostos: { type: 'string', nullable: true },
                 desgostos: { type: 'string', nullable: true },
                 objetivos: { type: 'string', nullable: true },
@@ -120,7 +119,6 @@ const options = {
             historia: { type: 'string' },
             regras: { type: 'string' },
             obra: { type: 'string' },
-            aparencia: { type: 'string' },
             gostos: { type: 'string' },
             desgostos: { type: 'string' },
             objetivos: { type: 'string' },

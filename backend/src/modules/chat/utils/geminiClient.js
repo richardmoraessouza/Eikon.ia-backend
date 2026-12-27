@@ -108,7 +108,7 @@ export async function tryGeminiRequest(fn) {
     }
   }
 
-  throw new Error('No Gemini keys available at the moment. Todas as chaves estão em tempo de espera (Rate Limit). Tente novamente em alguns segundos.');
+  throw new Error('No Gemini keys available at the moment. All keys are in cooldown (rate limit). Please try again in a few seconds.');
 }
 
 // Generate content with specified model

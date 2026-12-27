@@ -24,12 +24,12 @@ export const PERSONAGEM_RULES = {
   MAX_FIGURINHAS: 10,
   
   // Erros
-  TIPO_INVALIDO_ERROR: 'Tipo de personagem inválido. Deve ser "ficcional" ou "person"',
-  NOME_INVALIDO_ERROR: (min, max) => `Nome deve ter entre ${min} e ${max} caracteres`,
-  HISTORIA_INVALIDA_ERROR: (min, max) => `História deve ter entre ${min} e ${max} caracteres`,
-  PERSONALIDADE_INVALIDA_ERROR: (min, max) => `Personalidade deve ter entre ${min} e ${max} caracteres`,
-  PERSONAGEM_NAO_ENCONTRADO_ERROR: 'Personagem não encontrado',
-  ACESSO_NEGADO_ERROR: 'Você não tem permissão para editar este personagem',
+  TIPO_INVALIDO_ERROR: 'Invalid character type. Must be "ficcional" or "person"',
+  NOME_INVALIDO_ERROR: (min, max) => `Name must be between ${min} and ${max} characters`,
+  HISTORIA_INVALIDA_ERROR: (min, max) => `Backstory must be between ${min} and ${max} characters`,
+  PERSONALIDADE_INVALIDA_ERROR: (min, max) => `Personality must be between ${min} and ${max} characters`,
+  PERSONAGEM_NAO_ENCONTRADO_ERROR: 'Character not found',
+  ACESSO_NEGADO_ERROR: 'You do not have permission to edit this character',
 };
 
 /**
@@ -100,7 +100,7 @@ export const validatePersonagemData = (data) => {
     if (regras.length < PERSONAGEM_RULES.MIN_REGRAS_LENGTH || regras.length > PERSONAGEM_RULES.MAX_REGRAS_LENGTH) {
       return { 
         valid: false, 
-        error: `Regras devem ter entre ${PERSONAGEM_RULES.MIN_REGRAS_LENGTH} e ${PERSONAGEM_RULES.MAX_REGRAS_LENGTH} caracteres` 
+        error: `Rules must be between ${PERSONAGEM_RULES.MIN_REGRAS_LENGTH} and ${PERSONAGEM_RULES.MAX_REGRAS_LENGTH} characters`
       };
     }
   }

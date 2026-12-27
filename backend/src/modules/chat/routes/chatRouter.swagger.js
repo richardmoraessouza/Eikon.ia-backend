@@ -310,7 +310,7 @@
  *               role: { type: string, enum: [user, model] }
  *               content: { type: string, minLength: 1 }
  *               replyToId: { type: integer, nullable: true, minimum: 1 }
- *           example: { role: user, content: Olá, replyToId: 10 }
+ *           example: { role: user, content: Hello, replyToId: 10 }
  *     responses:
  *       '201':
  *         description: Saved message record.

@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import { verifyToken } from '../../../middleware/verifyToken.js';
-import { optionalVerifyToken } from '../../../middleware/optionalVerifyToken.js';
-import { chatLimiter } from '../../../middleware/rateLimiter.js';
+import { verifyToken } from '../../../config/middleware/verifyToken.js';
+import { optionalVerifyToken } from '../../../config/middleware/optionalVerifyToken.js';
+import { chatLimiter } from '../../../config/middleware/rateLimiter.js';
 import {
     createGroupChat,
     getCreatedGroupChatsByUser,

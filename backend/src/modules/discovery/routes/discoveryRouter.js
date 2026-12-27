@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { getPopularWeek, getFeed } from '../controllers/discoveryController.js';
-import { validateDiscoveryRequest } from '../../../middleware/inputValidators.js';
+import { validateDiscoveryRequest } from '../../../config/middleware/inputValidators.js';
 
 const router = Router();
 

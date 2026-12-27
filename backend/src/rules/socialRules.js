@@ -9,16 +9,16 @@ export const SOCIAL_RULES = {
   MIN_CHARACTER_ID: 1,
   
   // Erros
-  INVALID_USER_ERROR: 'Usuário inválido',
-  INVALID_CHARACTER_ERROR: 'Personagem inválido',
-  USER_NOT_FOUND_ERROR: 'Usuário não encontrado',
-  CHARACTER_NOT_FOUND_ERROR: 'Personagem não encontrado',
-  ALREADY_LIKED_ERROR: 'Você já curtiu este personagem',
-  ALREADY_FAVORITADO_ERROR: 'Você já favoritou este personagem',
-  ALREADY_SEGUINDO_ERROR: 'Você já está seguindo este personagem',
-  CANNOT_LIKE_OWN_CHARACTER: 'Você não pode curtir seu próprio personagem',
-  CANNOT_FAVORITE_OWN_CHARACTER: 'Você não pode favoritar seu próprio personagem',
-  CANNOT_FOLLOW_OWN_CHARACTER: 'Você não pode seguir seu próprio personagem',
+  INVALID_USER_ERROR: 'Invalid user',
+  INVALID_CHARACTER_ERROR: 'Invalid character',
+  USER_NOT_FOUND_ERROR: 'User not found',
+  CHARACTER_NOT_FOUND_ERROR: 'Character not found',
+  ALREADY_LIKED_ERROR: 'You already liked this character',
+  ALREADY_FAVORITADO_ERROR: 'You already favorited this character',
+  ALREADY_SEGUINDO_ERROR: 'You already follow this character',
+  CANNOT_LIKE_OWN_CHARACTER: 'You cannot like your own character',
+  CANNOT_FAVORITE_OWN_CHARACTER: 'You cannot favorite your own character',
+  CANNOT_FOLLOW_OWN_CHARACTER: 'You cannot follow your own character',
 };
 
 /**
@@ -39,9 +39,9 @@ export const validateSocialIds = (userId, characterId) => {
 /**
  * Valida se usuário está tentando fazer ação em seu próprio personagem
  */
-export const validateNotOwnCharacter = (userId, characterOwnerId, action = 'ação') => {
+export const validateNotOwnCharacter = (userId, characterOwnerId, action = 'action') => {
   if (userId === characterOwnerId) {
-    return { valid: false, error: `Você não pode fazer ${action} em seu próprio personagem` };
+    return { valid: false, error: `You cannot perform ${action} on your own character` };
   }
 
   return { valid: true };

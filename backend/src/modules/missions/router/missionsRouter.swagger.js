@@ -3,7 +3,7 @@
  * /missions/daily/{usuarioId}:
  *   get:
  *     summary: Get a user's missions
- *     description: Requires authentication as the user in usuarioId. The current implementation creates five missions in process memory on first access; state is lost when the server restarts and is not reset daily.
+ *     description: Requires authentication as the user in usuarioId. Assigns the five active catalog missions for the current day and persists progress.
  *     tags:
  *       - Missions
  *     security:
@@ -26,16 +26,16 @@
  *               items:
  *                 $ref: '#/components/schemas/Mission'
  *             example:
- *               - id: 1000
- *                 mission_id: 1000
+ *               - id: 1001
+ *                 mission_id: 1001
  *                 usuario_id: 12
  *                 progresso: 0
  *                 completada: false
  *                 coletada_em: null
  *                 data_atribuida: '2026-10-03T12:00:00.000Z'
- *                 tipo: daily
- *                 titulo: Missão diária 1
- *                 descricao: Complete 3 ações para concluir esta missão.
+ *                 tipo: CHAT_MESSAGES
+ *                 titulo: Send 3 messages
+ *                 descricao: Send 3 messages in any chat.
  *                 objetivo: 3
  *                 xp: 30
  *       400:
@@ -148,16 +148,20 @@
  *             example:
  *               xp_awarded: 30
  *               updated:
- *                 id: 1000
- *                 mission_id: 1000
+ *                 nivel: 2
+ *                 xp_atual: 10
+ *                 frame: null
+ *               mission:
+ *                 id: 1001
+ *                 mission_id: 1001
  *                 usuario_id: 12
  *                 progresso: 3
  *                 completada: true
  *                 coletada_em: '2026-10-03T12:30:00.000Z'
  *                 data_atribuida: '2026-10-03T12:00:00.000Z'
- *                 tipo: daily
- *                 titulo: Missão diária 1
- *                 descricao: Complete 3 ações para concluir esta missão.
+ *                 tipo: CHAT_MESSAGES
+ *                 titulo: Send 3 messages
+ *                 descricao: Send 3 messages in any chat.
  *                 objetivo: 3
  *                 xp: 30
  *       400:

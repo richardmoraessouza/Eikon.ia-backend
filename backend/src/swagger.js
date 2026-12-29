@@ -179,7 +179,7 @@ const options = {
             completada: { type: 'boolean' },
             coletada_em: { type: 'string', format: 'date-time', nullable: true },
             data_atribuida: { type: 'string', format: 'date-time' },
-            tipo: { type: 'string', example: 'daily' },
+            tipo: { type: 'string', example: 'CHAT_MESSAGES' },
             titulo: { type: 'string' },
             descricao: { type: 'string' },
             objetivo: { type: 'integer' },
@@ -198,7 +198,15 @@ const options = {
           type: 'object',
           properties: {
             xp_awarded: { type: 'integer' },
-            updated: { $ref: '#/components/schemas/Mission' }
+            updated: {
+              type: 'object',
+              properties: {
+                nivel: { type: 'integer' },
+                xp_atual: { type: 'integer' },
+                frame: { type: 'string', nullable: true }
+              }
+            },
+            mission: { $ref: '#/components/schemas/Mission' }
           }
         },
         MissionError: {

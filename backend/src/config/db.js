@@ -266,7 +266,15 @@ async function ensureMissionTables() {
     `);
   } catch (e) {
     console.error('Erro ao criar/ajustar tabelas de missões:', e);
+    throw e;
   }
+}
+
+let missionCatalogReady = false;
+
+export async function ensureMissionCatalog() {
+  if (missionCatalogReady) return;
+  missionCatalogReady = true;
 }
 
 export async function initializeDatabase() {
@@ -283,6 +291,7 @@ export async function initializeDatabase() {
     await ensureGroupChatMessageTable();
     await ensureGroupConversationTimeTable();
     await ensureMissionTables();
+    await ensureMissionCatalog();
   } catch (error) {
     console.error('Erro ao inicializar o banco:', error);
     throw error;

@@ -3,7 +3,8 @@ import buildPersonPrompt from '../utils/buildPersonPrompt.js';
 
 import { generateContent } from '../utils/geminiClient.js';
 import { CHAT_RULES, validateMessage, REPLY_INSTRUCTIONS, VOICE_CALL_INSTRUCTIONS, REPLY_TAG_REGEX, ID_PREFIX_REGEX, REPLY_TAG_FAILSAFE_REGEX, ID_PREFIX_FAILSAFE_REGEX, stripLeadingEcho } from '../../../rules/chatRules.js';
-import { detectUserAction, detectCharacterSays } from '../../../rules/missionDetector.js';
+import { detectCharacterEmotion, detectUserAction } from '../../../rules/missionDetector.js';
+import { recordChatMissionsService } from '../../missions/services/missionService.js';
 
 const MAX_SESSION_SECONDS = 8 * 60 * 60;
 const MIN_SESSION_SECONDS = 5;
@@ -48,7 +49,10 @@ function buildGeminiContents(systemPrompt, userMessage, history, isVoiceCall = f
 
   for (const msg of history) {
     const role = msg.role === 'model' ? 'model' : 'user';
-    contents.push({ role, parts: [{ text: `[id:${msg.id}] ${msg.content}` }] });
+    const timestamp = msg.criado_em
+      ? ` [at:${new Date(msg.criado_em).toISOString()}]`
+      : '';
+    contents.push({ role, parts: [{ text: `[id:${msg.id}]${timestamp} ${msg.content}` }] });
   }
 
   contents.push({
@@ -57,6 +61,66 @@ function buildGeminiContents(systemPrompt, userMessage, history, isVoiceCall = f
   });
 
   return contents;
+}
+
+function describeElapsedTime(milliseconds) {
+  const millisecondsSafe = Math.max(0, milliseconds);
+  const seconds = Math.floor(millisecondsSafe / 1000);
+  if (seconds < 60) return `${seconds} seconds`;
+
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'}`;
+
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'}`;
+
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days} day${days === 1 ? '' : 's'}`;
+
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months} month${months === 1 ? '' : 's'}`;
+
+  const years = Math.floor(days / 365);
+  return `${years} year${years === 1 ? '' : 's'}`;
+}
+
+function buildTemporalContext(history) {
+  const now = new Date();
+  const localTime = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Sao_Paulo',
+    dateStyle: 'full',
+    timeStyle: 'short',
+  }).format(now);
+
+  const datedHistory = history.filter((msg) => msg.criado_em);
+  if (datedHistory.length === 0) {
+    return `CURRENT CONVERSATION CONTEXT:\n- Current time in Brazil: ${localTime}.\n- This is the start of the conversation.`;
+  }
+
+  const lastMessage = datedHistory[datedHistory.length - 1];
+  const lastMessageTime = new Date(lastMessage.criado_em);
+  const sinceLastMessage = now.getTime() - lastMessageTime.getTime();
+  const lastModelMessage = [...datedHistory].reverse().find((msg) => msg.role === 'model');
+
+  let lines = [
+    'CURRENT CONVERSATION CONTEXT:',
+    `- Current time in Brazil: ${localTime}.`,
+    `- Time since the last message: ${describeElapsedTime(sinceLastMessage)}.`,
+  ];
+
+  if (lastModelMessage && lastMessage.role === 'user') {
+    const modelTime = new Date(lastModelMessage.criado_em);
+    if (lastMessageTime.getTime() >= modelTime.getTime()) {
+      const userResponseDelay = lastMessageTime.getTime() - modelTime.getTime();
+      lines.push(`- The user took ${describeElapsedTime(userResponseDelay)} to respond to the character's previous message.`);
+    }
+  }
+
+  if (lastMessage.role === 'model') {
+    lines.push('- The character sent the previous message before this user message.');
+  }
+
+  return lines.join('\n');
 }
 
 function extractGeminiResponse(result) {
@@ -123,9 +187,8 @@ export async function chatComPersonagemService(userId, personajeId, message, rep
 
     const primeiraMensagemDoChat = history.length === 0;
 
-    // Emotion instructions disabled (missions module removed)
-    const emotionInstructions = '';
-    const fullSystemPrompt = `${systemPrompt}${emotionInstructions}`;
+    const temporalContext = buildTemporalContext(history);
+    const fullSystemPrompt = `${systemPrompt}\n\n${temporalContext}`;
 
     const contents = buildGeminiContents(fullSystemPrompt, message, history, isVoiceCall);
 
@@ -135,12 +198,7 @@ export async function chatComPersonagemService(userId, personajeId, message, rep
     const respostaBrutaIA = extractGeminiResponse(result);
     console.log("📝 [BACKEND] Resposta bruta vinda do Gemini:", respostaBrutaIA);
 
-    // ── Detecção de emoção ────────────────────────────────────────
-    const regexEmotion = /\[EMOTION:([\w_]+)\]/i;
-    const matchEmotion = respostaBrutaIA.match(regexEmotion);
-
-    // Missions tracking removed; keep empty completed missions array
-    const missoesCompletadas = [];
+    const emotionMission = detectCharacterEmotion(respostaBrutaIA);
 
     // ── Limpa a tag da resposta antes de salvar ───────────────────
     const respostaIA = respostaBrutaIA.replace(/\[EMOTION:[\w_]+\]/gi, '').trim();
@@ -188,6 +246,12 @@ export async function chatComPersonagemService(userId, personajeId, message, rep
       const saved = await sendMessageService(normalizedUserId, personajeId, 'model', text, botReplyToId);
       savedBotMessages.push({ ...saved, replyToId: botReplyToId });
     }
+
+    const missionTriggers = ['CHAT_MESSAGES'];
+    const userAction = detectUserAction(message);
+    if (userAction) missionTriggers.push(userAction);
+    if (emotionMission) missionTriggers.push(emotionMission);
+    const missoesCompletadas = await recordChatMissionsService(normalizedUserId, missionTriggers);
 
     const quotes = {};
     for (const m of savedBotMessages) {

@@ -40,6 +40,25 @@ export function detectUserAction(userMessage) {
   // APELIDO CARINHOSO (detecta palavras carinhosas sendo usadas como vocativo)
   if (/\b(meu amor|minha vida|meu bem|mozão|fofo|fofinha|lindinho|lindinha|principe|princesa|bebê|bebe|docinho|melzinho|anjo)\b/.test(msg)) return 'SEND_NICKNAME';
 
+  if (/[?¿]/.test(msg)) return 'ASK_QUESTION';
+
+  return null;
+}
+
+export function detectCharacterEmotion(iaResponse) {
+  const emotion = iaResponse.match(/\[EMOTION:([\w_]+)\]/i)?.[1]?.toLowerCase();
+  if (['feliz', 'happy', 'alegre', 'joy', 'joyful'].includes(emotion)) {
+    return 'MAKE_CHARACTER_HAPPY';
+  }
+  if (['triste', 'sad', 'chateado', 'desanimado', 'hurt'].includes(emotion)) {
+    return 'MAKE_CHARACTER_SAD';
+  }
+  if (['bravo', 'irritado', 'angry', 'raiva', 'provoked'].includes(emotion)) {
+    return 'MAKE_CHARACTER_ANGRY';
+  }
+  if (['ciumento', 'jealous', 'ciúmes', 'ciumes', 'jealousy'].includes(emotion)) {
+    return 'MAKE_CHARACTER_JEALOUS';
+  }
   return null;
 }
 

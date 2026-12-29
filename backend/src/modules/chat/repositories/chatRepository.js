@@ -174,7 +174,7 @@ export const getOrCreateChatId = async (userId, characterId) => {
  */
 export const getChatHistory = async (chatId, limit = 30, offset = 0) => {
   const result = await db.query(
-    `SELECT id, role, content, is_pinned, reply_to_id
+    `SELECT id, role, content, is_pinned, reply_to_id, criado_em
      FROM personia2.messages
      WHERE chat_id = $1
      ORDER BY criado_em DESC

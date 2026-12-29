@@ -7,7 +7,7 @@ export async function getDailyMissions(req, res, next) {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
-    const data = getDailyMissionsService(usuarioId);
+    const data = await getDailyMissionsService(usuarioId);
     return res.json(data);
   } catch (err) {
     next(err);
@@ -21,7 +21,7 @@ export async function updateMissionProgress(req, res, next) {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
-    const data = updateMissionProgressService(usuarioId, missionId, incremento);
+    const data = await updateMissionProgressService(usuarioId, missionId, incremento);
     return res.json(data);
   } catch (err) {
     next(err);
@@ -31,7 +31,7 @@ export async function updateMissionProgress(req, res, next) {
 export async function claimMission(req, res, next) {
   try {
     const { missionId } = req.params;
-    const data = claimMissionService(req.user.id, missionId);
+    const data = await claimMissionService(req.user.id, missionId);
     return res.json(data);
   } catch (err) {
     next(err);

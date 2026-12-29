@@ -88,6 +88,20 @@ export const deleteGroupChatMessage = async (req, res) => {
     }
 };
 
+export const clearGroupChatMessages = async (req, res) => {
+    try {
+        const result = await groupChatServices.clearGroupChatMessagesService(
+            req.params.id,
+            req.user.id
+        );
+        return res.status(200).json(result);
+    } catch (error) {
+        console.error('Erro ao limpar conversa do grupo:', error);
+        if (error.status) return res.status(error.status).json({ message: error.message });
+        return res.status(500).json({ message: 'Error clearing group conversation' });
+    }
+};
+
 export const toggleGroupChatMessagePin = async (req, res) => {
     try {
         const message = await groupChatServices.toggleGroupChatMessagePinService(

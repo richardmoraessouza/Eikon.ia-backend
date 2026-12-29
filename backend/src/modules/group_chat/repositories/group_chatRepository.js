@@ -156,6 +156,16 @@ export const deleteGroupChatMessage = async (groupId, messageId, userId) => {
     return result.rows[0] ?? null;
 };
 
+export const clearGroupChatMessages = async (groupId) => {
+    const result = await db.query(
+        `DELETE FROM personia2.grupo_chat_mensagens
+         WHERE grupo_id = $1`,
+        [groupId]
+    );
+
+    return result.rowCount;
+};
+
 export const toggleGroupChatMessagePin = async (
     groupId,
     messageId,

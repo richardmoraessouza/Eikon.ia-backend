@@ -467,6 +467,12 @@ const getOwnedGroupForManagement = async (id, userId) => {
     return { group, groupId: group.id, ownerId };
 };
 
+export const clearGroupChatMessagesService = async (id, userId) => {
+    const { groupId } = await getOwnedGroupForManagement(id, userId);
+    const deletedCount = await groupChatRepository.clearGroupChatMessages(groupId);
+    return { success: true, deletedCount };
+};
+
 const normalizeGroupUpdate = async (data, userId, existingGroup) => {
     const mergedData = {
         ...existingGroup,

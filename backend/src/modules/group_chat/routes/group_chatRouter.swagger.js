@@ -257,6 +257,31 @@
  *       '401': { $ref: '#/components/responses/Unauthorized' }
  *       '404': { $ref: '#/components/responses/NotFound' }
  *       '500': { $ref: '#/components/responses/ServerError' }
+ *   delete:
+ *     summary: Clear the group conversation
+ *     description: Deletes all messages in the shared group conversation. Only the group creator can perform this action.
+ *     tags: [Group Chat]
+ *     security:
+ *       - bearerAuth: []
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer, minimum: 1 }
+ *     responses:
+ *       '200':
+ *         description: Conversation cleared.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean, example: true }
+ *                 deletedCount: { type: integer }
+ *       '401': { $ref: '#/components/responses/Unauthorized' }
+ *       '404': { $ref: '#/components/responses/NotFound' }
+ *       '500': { $ref: '#/components/responses/ServerError' }
  *   post:
  *     summary: Send a message to the group
  *     description: Saves the user's message, generates responses from configured group characters, and saves each attributed reply.
